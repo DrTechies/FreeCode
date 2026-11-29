@@ -45,3 +45,21 @@ go build -o freecode .
 ```
 
 No third-party Go modules are required.
+
+
+## Remote Ollama and update manifest
+
+Configure a local Ollama server or a FreeAdmin Cloudflare Quick Tunnel:
+
+```sh
+export FREECODE_OLLAMA_URL="https://your-name.trycloudflare.com"
+export FREECODE_UPDATE_URL="https://your-name.trycloudflare.com/updates/stable.json"
+```
+
+The endpoint accepts the tunnel base URL (no `/api` suffix). `FREECODE_REMOTE_URL`
+is also accepted as a fallback. The manifest can supply the default Ollama model;
+`FREECODE_OLLAMA_MODEL` overrides it. FreeCode checks the optional manifest at
+startup with a short timeout and displays an update notice when a version differs.
+This first integration does not download or replace the executable automatically.
+A Quick Tunnel exposes Ollama and update files publicly to anyone with its URL.
+Keep the URL private and stop the tunnel when it is not needed.
