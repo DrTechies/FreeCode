@@ -33,9 +33,8 @@ type ollamaChatResponse struct {
 
 func ollamaEndpoint() string {
 	base := strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_URL"))
-	if base == "" {
-		base = "http://127.0.0.1:11434"
-	}
+	if base == "" { base = strings.TrimSpace(os.Getenv("FREECODE_REMOTE_URL")) }
+	if base == "" { base = "http://127.0.0.1:11434" }
 	base = strings.TrimRight(base, "/")
 	if strings.HasSuffix(base, "/api") {
 		return base + "/chat"
@@ -91,6 +90,7 @@ func (a *app) runAgent() {
 	}
 
 	model := strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_MODEL"))
+	if model == "" { model = remoteDefaultModel }
 	if model == "" {
 		model = defaultAgentModel
 	}
