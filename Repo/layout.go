@@ -134,7 +134,7 @@ func (a *app) renderTools() string {
 	w, h, x := a.w-20, n+4, 10
 	y := (a.h-h)/2
 	var b strings.Builder
-	b.WriteString(boxCard(x, y, w, h, "tool specs (reference only — execution not enabled)"))
+	b.WriteString(boxCard(x, y, w, h, "agent tools (registered)"))
 	if len(loadedTools) == 0 {
 		b.WriteString(rowPlain(x+2, y+1, w-4, "no tool specs found under agent/tools/", colDim, colCard))
 	}
@@ -162,7 +162,7 @@ func (a *app) renderPermission() string {
 	x, y := (a.w-w)/2, (a.h-h)/2
 	var b strings.Builder
 	b.WriteString(boxCard(x, y, w, h, "permission"))
-	b.WriteString(rowPlain(x+2, y+1, w-4, "freecode wants to contact the agent backend", colText, colCard))
+	b.WriteString(rowPlain(x+2, y+1, w-4, "FreeCode will contact Ollama and may execute project tools (bash/file/network).", colText, colCard))
 	opts := []string{"1  Yes", "2  Yes, and don't ask again this session", "3  No"}
 	for i, o := range opts { b.WriteString(rowPlain(x+2, y+3+i, w-4, o, colAccent2, colCard)) }
 	return b.String()
