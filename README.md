@@ -67,6 +67,3 @@ FreeCode/
     ├── Scripts/                 voice.py sidecar + the TypeScript "+" menu source/build
     └── mainb/                   install.sh, installm.sh, installw.bat, connect.sh, warning.md
 ```
-
-## What's real vs. stubbed
-See [`Repo/README.md`](Repo/README.md) for the full breakdown. Short version: everything in the UI (sessions, projects, permissions, model/effort picker, the `+` menu, mic recording, TTS) is real. The agent itself is not — `Repo/agent.go`'s `runAgent()` is where you'd wire one in.
