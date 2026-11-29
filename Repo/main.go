@@ -9,6 +9,9 @@ import (
 )
 
 func main() {
+	if handled, code := runLocalMode(os.Args[1:]); handled {
+		os.Exit(code)
+	}
 	applyStagedUpdate()
 	fsNote := ensureDataDirs()
 	initAscii()
