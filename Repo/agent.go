@@ -9,6 +9,7 @@ import (
  "os"
  "strings"
  "time"
+ "sync"
 )
 
 const defaultAgentModel="qwen2.5:0.5b"
@@ -55,4 +56,4 @@ func (a *app) runAgent(){
 func toolAllowed(n string)bool{for _,t:=range loadedTools{if t.Name==n{return true}};return false}
 func (a *app) agentError(message string){a.msgs=append(a.msgs,chatMsg{kind:mkErr,text:message,ts:time.Now()});logTool("agent.contact",message,"failed");a.touchSession()}
 
-func (a *app) animateReply(text string){if a.scr!=scrMain{return};idx:=len(a.msgs)-1;a.animatedMsg=idx;a.animatedText="";draw(a);for _,r:=range text{a.animatedText+=string(r);draw(a);time.Sleep(15*time.Millisecond)};a.animatedText=text;draw(a)}
+func (a *app) animateReply(text string){if a.scr!=scrMain{return};idx:=len(a.msgs)-1;a.animatedMsg=idx;a.animatedText="";draw(a);time.Sleep(time.Second);for _,r:=range text{a.animatedText+=string(r);draw(a);time.Sleep(15*time.Millisecond)};a.animatedText=text;draw(a)}
