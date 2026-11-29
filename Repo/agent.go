@@ -40,7 +40,7 @@ func (a *app) runAgent(){
   if resp.StatusCode<200||resp.StatusCode>=300{a.agentError(fmt.Sprintf("Ollama HTTP %d: %s",resp.StatusCode,strings.TrimSpace(string(body))));return}
   var result ollamaChatResponse;if json.Unmarshal(body,&result)!=nil{a.agentError("invalid Ollama response");return};if result.Error!=""{a.agentError("Ollama: "+result.Error);return}
   m:=result.Message;history=append(history,m)
-  if len(m.ToolCalls)==0 {answer:=strings.TrimSpace(m.Content);if answer==""{a.agentError("Ollama returned empty response");return};a.msgs=append(a.msgs,chatMsg{kind:mkAI,text:answer,ts:time.Now()});logTool("agent.contact","model="+model,"completed");a.touchSession();return}
+  if len(m.ToolCalls)==0 {answer:=strings.TrimSpace(m.Content);if answer==""{a.agentError("Ollama returned empty response");return};a.msgs=append(a.msgs,chatMsg{kind:mkAI,text:answer,ts:time.Now()});a.animateReply(answer);logTool("agent.contact","model="+model,"completed");a.touchSession();return}
   for _,tc:=range m.ToolCalls{
    name:=tc.Function.Name;args:=tc.Function.Arguments
    if !toolAllowed(name){history=append(history,ollamaMessage{Role:"tool",ToolName:name,Content:"ERROR: tool is not permitted: "+name});continue}
@@ -54,3 +54,4 @@ func (a *app) runAgent(){
 }
 func toolAllowed(n string)bool{for _,t:=range loadedTools{if t.Name==n{return true}};return false}
 func (a *app) agentError(message string){a.msgs=append(a.msgs,chatMsg{kind:mkErr,text:message,ts:time.Now()});logTool("agent.contact",message,"failed");a.touchSession()}
+\nfunc (a *app) animateReply(text string){if a.scr!=scrMain{return};idx:=len(a.msgs)-1;a.animatedMsg=idx;a.animatedText="";draw(a);for _,r:=range text{a.animatedText+=string(r);draw(a);time.Sleep(15*time.Millisecond)};a.animatedText=text;draw(a)}\n
