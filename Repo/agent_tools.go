@@ -16,11 +16,8 @@ type toolSpec struct {
 var loadedTools []toolSpec
 var loadedPrompts = map[string]string{}
 
-// loads the tool JSON specs and XML prompts that ship alongside the binary
-// under agent/tools and agent/prompts. nothing here is reachable by the
-// person -- it's scaffolding for whatever real agent backend gets wired into
-// agent.go later. the person can only view the loaded list (read-only),
-// never invoke a tool directly.
+// Load tool schemas for the read-only reference panel and prompt documents
+// for the conversational backend. The schemas are not executable tools.
 func loadAgentScaffold() {
 	toolsDir := sidecarPath(filepath.Join("agent", "tools"))
 	if ents, err := os.ReadDir(toolsDir); err == nil {

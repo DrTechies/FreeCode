@@ -251,7 +251,7 @@ func handleKey(a *app, k string) {
 }
 
 func (a *app) toggleMic() {
-	if !a.voice.ok {
+	if a.voice == nil || !a.voice.ok {
 		a.status = "mic unavailable: voice sidecar not running"
 		return
 	}
@@ -270,15 +270,20 @@ func (a *app) toggleMic() {
 }
 
 func (a *app) voiceCall() {
-	if !a.voice.ok {
+	if a.voice == nil || !a.voice.ok {
 		a.status = "voice call unavailable: voice sidecar not running"
 		return
 	}
 	a.status = "calling..."
-	logTool("voice.call", "placing stubbed voice call", "started")
+	logTool("voice.call", "speaking agent response", "started")
 	a.voice.say("Hey, it's freecode. Let's see what the agent says.")
 	a.msgs = append(a.msgs, chatMsg{kind: mkSys, text: "voice call started"})
 	a.runAgent()
-	a.voice.say("404. Agent not found. Nobody's home yet.")
-	logTool("voice.call", "placing stubbed voice call", "done")
+	if len(a.msgs) > 0 {
+		last := a.msgs[len(a.msgs)-1]
+		if last.kind == mkAI || last.kind == mkErr {
+			a.voice.say(last.text)
+		}
+	}
+	logTool("voice.call", "speaking agent response", "done")
 }
