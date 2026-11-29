@@ -74,7 +74,8 @@ func (a *app) renderMain() string {
 		case mkAI:
 			col, prefix, pre = colText, "freecode  ", bold+cf(colText)
 		}
-		line := strings.ReplaceAll(m.text, "\n", " ")\n\t\tif i == len(a.msgs[start:])-1 && m.kind == mkAI && a.animatedMsg == start+i { line = a.animatedText }
+		line := strings.ReplaceAll(m.text, "\n", " ")
+		if i == len(a.msgs[start:])-1 && m.kind == mkAI && a.animatedMsg == start+i { line = a.animatedText }
 		if len(line) > w-5 {
 			line = line[:max0(w-5)]
 		}
