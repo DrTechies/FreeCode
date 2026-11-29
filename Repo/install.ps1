@@ -60,7 +60,7 @@ try {
   $repo=Join-Path ((Get-ChildItem $unpack -Directory | Select-Object -First 1).FullName) "Repo"
   if (-not (Test-Path (Join-Path $repo "go.mod"))) { throw "Repo/go.mod not found in source archive." }
 
-  Get-ChildItem $repo -Force | ForEach-Object {
+  Get-ChildItem $repo -Force | Where-Object { $_.Name -notin @("install.ps1","install.cmd") } | ForEach-Object {
     $dest=Join-Path $root $_.Name
     Log "Installing $($_.Name)..."
     if ($_.PSIsContainer) { if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }; Copy-Item $_.FullName $dest -Recurse -Force }
