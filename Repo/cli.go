@@ -18,18 +18,6 @@ func runCLI(args []string) (bool, int) {
 	}
 
 	switch args[0] {
-	case "-l":
-		if len(args) != 2 || strings.TrimSpace(args[1]) == "" || strings.HasPrefix(args[1], "-") {
-			fmt.Fprintln(os.Stderr, "usage: freecode -l <ollama-model>")
-			return true, 2
-		}
-		if err := configureLocalOllama(args[1]); err != nil {
-			fmt.Fprintln(os.Stderr, "[freecode] local mode:", err)
-			return true, 1
-		}
-		// Continue into the normal FreeCode TUI with the selected local model.
-		return false, 0
-
 	case "pull":
 		if len(args) != 1 {
 			fmt.Fprintln(os.Stderr, "usage: freecode pull")
@@ -280,43 +268,3 @@ func scheduleWindowsInstall(stage, exe string) error {
 	return nil
 }
 
-
-// configureLocalOllama verifies that Ollama is installed, running, and has
-// the requested model before forcing this FreeCode process to use localhost.
-func configureLocalOllama(model string) error {
-	ollama, err := exec.LookPath("ollama")
-	if err != nil {
-		return fmt.Errorf("Ollama is not installed or is not on PATH; install Ollama first (https://ollama.com/download)")
-	}
-	// Force the Ollama CLI check to use the local daemon even if the user's
-	// shell normally points OLLAMA_HOST at a remote server.
-	if err := os.Setenv("OLLAMA_HOST", "http://127.0.0.1:11434"); err != nil {
-		return err
-	}
-	cmd := exec.Command(ollama, "list")
-	out, err := cmd.Output()
-	if err != nil {
-		return fmt.Errorf("could not contact the local Ollama server; start it with 'ollama serve' and retry")
-	}
-	found := false
-	for _, line := range strings.Split(string(out), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) > 0 && fields[0] == model {
-			found = true
-			break
-		}
-	}
-	if !found {
-		return fmt.Errorf("model %q is not installed locally; run 'ollama pull %s' and retry", model, model)
-	}
-	if err := os.Setenv("FREECODE_OLLAMA_URL", "http://127.0.0.1:11434"); err != nil {
-		return err
-	}
-	if err := os.Setenv("FREECODE_OLLAMA_MODEL", model); err != nil {
-		return err
-	}
-	// Ignore any configured remote endpoint in local mode.
-	_ = os.Unsetenv("FREECODE_REMOTE_URL")
-	fmt.Printf("[freecode] local mode enabled — Ollama model: %s\n", model)
-	return nil
-}
