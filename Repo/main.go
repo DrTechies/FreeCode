@@ -2,12 +2,14 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"os"
 	"path/filepath"
 	"time"
 )
 
-func main() {\n\tapplyStagedUpdate()
+func main() {
+	applyStagedUpdate()
 	fsNote := ensureDataDirs()
 	initAscii()
 	loadAgentScaffold()
@@ -219,6 +221,8 @@ func handleKey(a *app, k string) {
 	}
 
 	switch k {
+	case "y":
+		if strings.HasPrefix(a.status, "update available:") { a.stageRemoteUpdate() }
 	case "ctrl+p":
 		a.paletteOpen = true
 		a.paletteSel = 0
