@@ -62,4 +62,15 @@ func (a *app) runAgent(){
 func toolAllowed(n string)bool{for _,t:=range loadedTools{if t.Name==n{return true}};return false}
 func (a *app) agentError(message string){a.msgs=append(a.msgs,chatMsg{kind:mkErr,text:message,ts:time.Now()});logTool("agent.contact",message,"failed");a.touchSession()}
 
-func (a *app) animateReply(text string){if a.scr!=scrMain{return};idx:=len(a.msgs)-1;a.animatedMsg=idx;a.animatedText="";draw(a);time.Sleep(time.Second);for _,r:=range text{a.animatedText+=string(r);draw(a);time.Sleep(15*time.Millisecond)};a.animatedText=text;draw(a)}
+func (a *app) animateReply(text string) {
+ if a.scr!=scrMain{return}
+ a.animatedMsg=len(a.msgs)-1;a.animatedText="";draw(a)
+ time.Sleep(time.Second)
+ words:=strings.Fields(text);cut:=0
+ if len(words)>5 {cut=5}
+ prefix:=strings.Join(words[:cut]," ")
+ if cut>0 {for _,r:=range prefix+" " {a.animatedText+=string(r);draw(a);time.Sleep(50*time.Millisecond)}}
+ rest:=text[len(prefix):]
+ for _,r:=range rest {a.animatedText+=string(r);draw(a);time.Sleep(15*time.Millisecond)}
+ a.animatedText=text;draw(a)
+}
