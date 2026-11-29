@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func main() {
+func main() {\n\tapplyStagedUpdate()
 	fsNote := ensureDataDirs()
 	initAscii()
 	loadAgentScaffold()
