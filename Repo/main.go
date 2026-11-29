@@ -29,10 +29,12 @@ func main() {
 	}()
 
 	a.runDepCheck()
-	if a.deps.note != "" {
-		a.status = a.deps.note
-	} else if fsNote != "" {
-		a.status = fsNote
+	if a.status == "" {
+		if a.deps.note != "" {
+			a.status = a.deps.note
+		} else if fsNote != "" {
+			a.status = fsNote
+		}
 	}
 
 	draw(a)
