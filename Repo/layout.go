@@ -27,6 +27,15 @@ func (a *app) renderMain() string {
 	b.WriteString(at(a.w-visLen(right)-2, 0) + cb(colPanel) + cf(colDim) + right + reset)
 
 	sideW := 28
+	if a.w < 80 {
+		sideW = a.w / 3
+		if sideW < 16 {
+			sideW = 16
+		}
+		if sideW > a.w-22 {
+			sideW = a.w - 22
+		}
+	}
 	chatX := sideW + 1
 	chatW := a.w - chatX
 	bodyH := a.h - 4
