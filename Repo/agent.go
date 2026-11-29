@@ -48,7 +48,6 @@ func (a *app) runAgent(){
  start:=0;if len(a.msgs)>24{start=len(a.msgs)-24}
  for _,m:=range a.msgs[start:]{switch m.kind{case mkUser:history=append(history,ollamaMessage{Role:"user",Content:m.text});case mkAI:history=append(history,ollamaMessage{Role:"assistant",Content:m.text})}}
  if len(history)==1{a.agentError("nothing to send");return}
- model:=activeAgentModel()
  client:=&http.Client{Timeout:150*time.Second}
  for step:=0;step<8;step++{
   payload,err:=json.Marshal(ollamaChatRequest{Model:model,Messages:history,Stream:false,Tools:toolDefs()});if err!=nil{a.agentError("encode request: "+err.Error());return}
