@@ -18,16 +18,10 @@ type ollamaChatResponse struct { Message ollamaMessage `json:"message"`; Error s
 func ollamaEndpoint() string { base:=strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_URL"));if base==""{base=strings.TrimSpace(os.Getenv("FREECODE_REMOTE_URL"))};if base==""{base="http://127.0.0.1:11434"};base=strings.TrimRight(base,"/");if strings.HasSuffix(base,"/api"){return base+"/chat"};return base+"/api/chat" }
 func agentSystemPrompt(a *app)string{
  var b strings.Builder
- b.WriteString("You are FreeCode, an agentic coding assistant inside a terminal UI. Be concise and practical. Use tools when needed, do not claim actions without tool results. Project directory: "+a.cwd+"
-")
- b.WriteString("Tool policy: ask before destructive actions; do not access paths outside project unless user clearly requests it. Never run credential theft, malware, or destructive commands.
-")
- for _,n:=range []string{"system.xml","training.xml","examples.xml","tooling.xml"}{if p:=strings.TrimSpace(loadedPrompts[n]);p!=""{b.WriteString("
---- "+n+" ---
-"+p+"
-")}}
- b.WriteString("
-Available tool schemas: "+toolSchemasForPrompt())
+ b.WriteString("You are FreeCode, an agentic coding assistant inside a terminal UI. Be concise and practical. Use tools when needed, do not claim actions without tool results. Project directory: "+a.cwd+"\n")
+ b.WriteString("Tool policy: ask before destructive actions; do not access paths outside project unless user clearly requests it. Never run credential theft, malware, or destructive commands.\n")
+ for _,n:=range []string{"system.xml","training.xml","examples.xml","tooling.xml"}{if p:=strings.TrimSpace(loadedPrompts[n]);p!=""{b.WriteString("\n--- "+n+" ---\n"+p+"\n")}}
+ b.WriteString("\nAvailable tool schemas: "+toolSchemasForPrompt())
  return b.String()
 }
 func (a *app) runAgent(){
