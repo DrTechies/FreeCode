@@ -3,19 +3,13 @@
 package main
 
 import (
+	"fmt"
 	"os/exec"
 	"syscall"
 )
 
-func terminalRaw() {
-	c := exec.Command("stty", "-F", "/dev/tty", "raw", "-echo")
-	c.Stdin = nil
-	_ = c.Run()
-}
-func terminalRestore() {
-	c := exec.Command("stty", "-F", "/dev/tty", "sane")
-	_ = c.Run()
-}
+func terminalRaw() { _ = exec.Command("stty", "-F", "/dev/tty", "raw", "-echo").Run() }
+func terminalRestore() { _ = exec.Command("stty", "-F", "/dev/tty", "sane").Run() }
 func terminalSize() (int, int) {
 	out, err := exec.Command("stty", "-F", "/dev/tty", "size").Output()
 	w, h := 80, 24
