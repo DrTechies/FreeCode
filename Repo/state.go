@@ -55,9 +55,10 @@ type app struct {
 	input string
 	animatedText string
 	animatedMsg int
+	animationActive bool
 	busy bool
+	busyLabel string
 	thinkingFrame int
-	promptEcho string
 
 	paletteOpen bool
 	paletteSel  int

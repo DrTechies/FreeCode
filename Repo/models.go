@@ -1,5 +1,7 @@
 package main
 
+import "strings"
+
 type modelEntry struct {
 	name string
 	tag  string
@@ -84,4 +86,12 @@ func (a *app) effortEnter() {
 	a.effortOpen = false
 	a.modelOpen = false
 	a.status = "effort set to " + a.effort
+}
+
+func modelSupportsThinking(model string) bool {
+	m := strings.ToLower(strings.TrimSpace(model))
+	for _, marker := range []string{"qwen3", "deepseek-r1", "qwq", "gpt-oss", "reasoner", "thinking"} {
+		if strings.Contains(m, marker) { return true }
+	}
+	return false
 }

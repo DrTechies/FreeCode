@@ -27,6 +27,15 @@ func (a *app) renderMain() string {
 	b.WriteString(at(a.w-visLen(right)-2, 0) + cb(colPanel) + cf(colDim) + right + reset)
 
 	sideW := 28
+	if a.w < 80 {
+		sideW = a.w / 3
+		if sideW < 16 {
+			sideW = 16
+		}
+		if sideW > a.w-22 {
+			sideW = a.w - 22
+		}
+	}
 	chatX := sideW + 1
 	chatW := a.w - chatX
 	bodyH := a.h - 4
@@ -55,14 +64,17 @@ func (a *app) renderMain() string {
 
 	b.WriteString(boxPanel(chatX, 1, chatW, bodyH, "chat"))
 	maxLines := bodyH - 2
-	start := 0
-	if len(a.msgs) > maxLines {
-		start = len(a.msgs) - maxLines
+	if maxLines < 1 {
+		maxLines = 1
 	}
-	for i, m := range a.msgs[start:] {
-		y := 2 + i
-		x := chatX + 2
-		w := chatW - 4
+	innerW := chatW - 4
+	if innerW < 1 {
+		innerW = 1
+	}
+
+	// Build a viewport from wrapped visual rows, not one row per message.
+	chatRows := make([]chatRenderLine, 0, len(a.msgs)*2)
+	for msgIndex, m := range a.msgs {
 		col := colText
 		prefix := "you  "
 		pre := bold + cf(colAccent2)
@@ -74,14 +86,51 @@ func (a *app) renderMain() string {
 		case mkAI:
 			col, prefix, pre = colText, "freecode  ", bold+cf(colText)
 		}
-		line := strings.ReplaceAll(m.text, "\n", " ")
-		if i == len(a.msgs[start:])-1 && m.kind == mkAI && a.animatedMsg == start+i { line = a.animatedText }
-		if len(line) > w-5 {
-			line = line[:max0(w-5)]
+
+		messageText := m.text
+		if a.animationActive && msgIndex == a.animatedMsg && (m.kind == mkUser || m.kind == mkAI) {
+			messageText = a.animatedText
 		}
-		b.WriteString(at(x, y) + cb(colPanel) + pre + prefix + reset + cb(colPanel) + cf(col) + line + reset)
+		wrapped := wrapChatText(messageText, innerW-visLen(prefix))
+		for lineIndex, line := range wrapped {
+			rowPrefix, prefixStyle := prefix, pre
+			if lineIndex > 0 {
+				rowPrefix = strings.Repeat(" ", visLen(prefix))
+				prefixStyle = ""
+			}
+			chatRows = append(chatRows, chatRenderLine{
+				prefix: rowPrefix, prefixStyle: prefixStyle, text: line, color: col,
+			})
+		}
 	}
-	if a.busy { b.WriteString(rowPlain(chatX+2, 2+len(a.msgs[start:]), chatW-4, "Thinking"+strings.Repeat(".", a.thinkingFrame%3+1), colAccent, colPanel)) }
+
+	visibleLimit := maxLines
+	if a.busy && visibleLimit > 1 {
+		visibleLimit--
+	}
+	startRow := len(chatRows) - visibleLimit
+	if startRow < 0 {
+		startRow = 0
+	}
+	visibleRows := chatRows[startRow:]
+	for i, row := range visibleRows {
+		y := 2 + i
+		used := visLen(row.prefix) + visLen(row.text)
+		b.WriteString(at(chatX+2, y) + cb(colPanel))
+		if row.prefixStyle != "" {
+			b.WriteString(row.prefixStyle)
+		}
+		b.WriteString(row.prefix + reset + cb(colPanel) + cf(row.color) + row.text)
+		b.WriteString(strings.Repeat(" ", max0(innerW-used)) + reset)
+	}
+	if a.busy {
+		y := 2 + len(visibleRows)
+		if y <= bodyH-1 {
+			label := a.busyLabel
+			if label == "" { label = "Working..." }
+			b.WriteString(rowPlain(chatX+2, y, innerW, label, colAccent, colPanel))
+		}
+	}
 	if len(a.msgs) == 0 {
 		hint := "type a message and hit enter — ctrl+p for commands, ctrl+o to change model"
 		b.WriteString(rowPlain(chatX+2, 2, chatW-4, hint, colDim, colPanel))
@@ -100,7 +149,6 @@ func (a *app) renderMain() string {
 		cb(colCard) + cf(colDim) + "  ☎ call" + reset)
 	inputW := cx - 3
 	in := a.input
-	if a.promptEcho != "" { in = a.promptEcho }
 	if visLen(in) > inputW && inputW > 1 {
 		in = in[visLen(in)-inputW:]
 	}
@@ -148,6 +196,68 @@ func (a *app) renderTools() string {
 	}
 	b.WriteString(rowPlain(x+2, y+h-1, w-4, "esc: close", colDim, colCard))
 	return b.String()
+}
+
+type chatRenderLine struct {
+	prefix      string
+	prefixStyle string
+	text        string
+	color       [3]int
+}
+
+// wrapChatText wraps paragraphs to a fixed rune width and breaks long tokens,
+// keeping every rendered chat row inside the chat panel.
+func wrapChatText(text string, width int) []string {
+	if width < 1 {
+		width = 1
+	}
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	paragraphs := strings.Split(text, "\n")
+	var rows []string
+	for _, paragraph := range paragraphs {
+		words := strings.Fields(paragraph)
+		if len(words) == 0 {
+			rows = append(rows, "")
+			continue
+		}
+		line := ""
+		for _, word := range words {
+			runes := []rune(word)
+			for len(runes) > 0 {
+				separator := 0
+				if line != "" {
+					separator = 1
+				}
+				room := width - visLen(line) - separator
+				if room <= 0 {
+					rows = append(rows, line)
+					line = ""
+					continue
+				}
+				take := len(runes)
+				if take > room {
+					take = room
+				}
+				piece := string(runes[:take])
+				if line != "" {
+					line += " "
+				}
+				line += piece
+				runes = runes[take:]
+				if len(runes) > 0 {
+					rows = append(rows, line)
+					line = ""
+				}
+			}
+		}
+		if line != "" {
+			rows = append(rows, line)
+		}
+	}
+	if len(rows) == 0 {
+		return []string{""}
+	}
+	return rows
 }
 
 func max0(n int) int {
