@@ -1,0 +1,284 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+func main() {
+	fsNote := ensureDataDirs()
+	initAscii()
+	loadAgentScaffold()
+
+	t := newTerm()
+	w, h := t.size()
+	a := &app{t: t, w: w, h: h, scr: scrSplash, sessions: loadSessions(), curSess: 0}
+	a.permAlwaysYes = loadPermAlways()
+	cwd, _ := os.Getwd()
+	a.cwd = cwd
+	a.projRoot = cwd
+
+	fmt.Print(altOn + hideCur)
+	t.raw()
+	defer func() {
+		t.restore()
+		fmt.Print(showCur + altOff)
+	}()
+
+	a.runDepCheck()
+	if a.deps.note != "" {
+		a.status = a.deps.note
+	} else if fsNote != "" {
+		a.status = fsNote
+	}
+
+	draw(a)
+	for !a.quit {
+		k := t.readKey()
+		if k == "" {
+			if a.scr == scrSplash {
+				a.frame++
+				draw(a)
+			}
+			continue
+		}
+		handleKey(a, k)
+		if a.quit {
+			break
+		}
+		w, h = t.size()
+		a.w, a.h = w, h
+		draw(a)
+	}
+	if a.voice != nil && a.voice.ok {
+		a.voice.quit()
+	}
+}
+
+func draw(a *app) {
+	if a.scr == scrSplash {
+		a.t.flush(a.renderSplash())
+	} else {
+		a.t.flush(a.renderMain())
+	}
+}
+
+func handleKey(a *app, k string) {
+	if k == "ctrl+c" {
+		a.quit = true
+		return
+	}
+	if a.scr == scrSplash {
+		if k == "enter" || k == " " {
+			a.scr = scrMain
+			if len(a.sessions) == 0 {
+				s := newSession(a.cwd)
+				a.sessions = append(a.sessions, s)
+				saveSessions(a.sessions)
+				a.curSess = 0
+			}
+		}
+		return
+	}
+
+	// overlays, innermost first
+	if a.toolsOpen {
+		switch k {
+		case "up":
+			a.toolsMove(-1)
+		case "down":
+			a.toolsMove(1)
+		case "esc":
+			a.toolsOpen = false
+		}
+		return
+	}
+	if a.dsOpen {
+		switch k {
+		case "up":
+			a.dsMove(-1)
+		case "down":
+			a.dsMove(1)
+		case "enter":
+			a.dsEnter()
+		case "esc":
+			a.dsOpen = false
+		}
+		return
+	}
+	if a.plugOpen {
+		switch k {
+		case "up":
+			a.plugMove(-1)
+		case "down":
+			a.plugMove(1)
+		case "enter":
+			a.plugToggle()
+		case "esc":
+			a.plugOpen = false
+		}
+		return
+	}
+	if a.attachOpen {
+		switch k {
+		case "up":
+			a.attachMove(-1)
+		case "down":
+			a.attachMove(1)
+		case "enter":
+			a.attachEnter()
+		case "esc":
+			a.attachOpen = false
+		}
+		return
+	}
+	if a.modelListOpen {
+		switch k {
+		case "up":
+			a.listMove(-1)
+		case "down":
+			a.listMove(1)
+		case "enter":
+			a.listEnter()
+		case "esc":
+			a.modelListOpen = false
+		}
+		return
+	}
+	if a.effortOpen {
+		switch k {
+		case "up":
+			a.effortMove(-1)
+		case "down":
+			a.effortMove(1)
+		case "enter":
+			a.effortEnter()
+		case "t":
+			a.thinking = !a.thinking
+		case "esc":
+			a.effortOpen = false
+		}
+		return
+	}
+	if a.modelOpen {
+		switch k {
+		case "up":
+			a.modelMove(-1)
+		case "down":
+			a.modelMove(1)
+		case "enter":
+			a.modelEnter()
+		case "esc":
+			a.modelOpen = false
+		}
+		return
+	}
+	if a.perm == permAsking {
+		switch k {
+		case "1":
+			a.permChoose(1)
+		case "2":
+			a.permChoose(2)
+		case "3":
+			a.permChoose(3)
+		}
+		return
+	}
+	if a.paletteOpen {
+		switch k {
+		case "up":
+			a.paletteMove(-1)
+		case "down":
+			a.paletteMove(1)
+		case "enter":
+			a.paletteRun()
+		case "esc":
+			a.paletteOpen = false
+		}
+		return
+	}
+	if a.projOpen {
+		switch k {
+		case "up":
+			a.projMove(-1)
+		case "down":
+			a.projMove(1)
+		case "enter":
+			a.projEnter()
+		case "s":
+			a.projSelect()
+		case "esc":
+			a.projOpen = false
+		}
+		return
+	}
+
+	switch k {
+	case "ctrl+p":
+		a.paletteOpen = true
+		a.paletteSel = 0
+	case "ctrl+o":
+		a.openModel()
+	case "ctrl+a":
+		a.openAttach()
+	case "ctrl+u":
+		a.openAttachBrowser()
+	case "ctrl+r":
+		a.toggleMic()
+	case "ctrl+v":
+		a.voiceCall()
+	case "tab":
+		a.openProjects()
+	case "ctrl+q":
+		a.quit = true
+	case "enter":
+		if a.input != "" {
+			a.msgs = append(a.msgs, chatMsg{kind: mkUser, text: a.input})
+			a.input = ""
+			a.requestPermission()
+		}
+	case "backspace":
+		if len(a.input) > 0 {
+			a.input = a.input[:len(a.input)-1]
+		}
+	default:
+		if len(k) == 1 {
+			a.input += k
+		}
+	}
+}
+
+func (a *app) toggleMic() {
+	if !a.voice.ok {
+		a.status = "mic unavailable: voice sidecar not running"
+		return
+	}
+	if a.mic {
+		a.voice.recStop()
+		a.mic = false
+		a.status = "recording saved: " + a.recPath
+		logTool("voice.mic", a.recPath, "stopped")
+		return
+	}
+	a.recPath = filepath.Join(os.TempDir(), fmt.Sprintf("freecode-%d.wav", time.Now().Unix()))
+	a.voice.recStart(a.recPath)
+	a.mic = true
+	a.status = "recording... ctrl+r to stop"
+	logTool("voice.mic", a.recPath, "started")
+}
+
+func (a *app) voiceCall() {
+	if !a.voice.ok {
+		a.status = "voice call unavailable: voice sidecar not running"
+		return
+	}
+	a.status = "calling..."
+	logTool("voice.call", "placing stubbed voice call", "started")
+	a.voice.say("Hey, it's freecode. Let's see what the agent says.")
+	a.msgs = append(a.msgs, chatMsg{kind: mkSys, text: "voice call started"})
+	a.runAgent()
+	a.voice.say("404. Agent not found. Nobody's home yet.")
+	logTool("voice.call", "placing stubbed voice call", "done")
+}

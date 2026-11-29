@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 320px; background: #0e0d14; color: #ebe9f2; font-family: monospace; padding: 14px; }
+  h1 { font-size: 15px; color: #e07a55; margin: 0 0 8px; }
+  button { display:block; width:100%; margin-bottom:8px; background:#26243a; color:#ebe9f2; border:1px solid #46425c; border-radius:8px; padding:8px; font-family: monospace; cursor:pointer; text-align:left; }
+  button:hover { background:#302d42; }
+  .ok { color:#78d296; font-size:11px; height:14px; }
+</style>
+</head>
+<body>
+  <h1>FREECODE</h1>
+  <button data-cmd="curl -fsSL https://raw.githubusercontent.com/nanaima1029-source/freecode/main/repo/mainb/install.sh | bash">Copy install (Linux)</button>
+  <button data-cmd="curl -fsSL https://raw.githubusercontent.com/nanaima1029-source/freecode/main/repo/mainb/installm.sh | bash">Copy install (macOS)</button>
+  <button data-cmd="curl.exe -fsSL https://raw.githubusercontent.com/nanaima1029-source/freecode/main/repo/mainb/wininstall.sh | bash">Copy install (Windows)</button>
+  <div class="ok" id="ok"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

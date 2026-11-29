@@ -1,0 +1,66 @@
+<p align="center"><img src="Readme/Assets/installations/banner.png" alt="freecode" width="720"></p>
+
+<p align="center">
+  <a href="#install-for-linux"><img src="Readme/Assets/Buttons/btn-linux.png" width="180" alt="Install for Linux"></a>
+  <a href="#install-for-macos"><img src="Readme/Assets/Buttons/btn-macos.png" width="180" alt="Install for macOS"></a>
+  <a href="#install-for-windows"><img src="Readme/Assets/Buttons/btn-windows.png" width="180" alt="Install for Windows"></a>
+  <a href="Readme/EXTENSION.md"><img src="Readme/Assets/Buttons/btn-extension.png" width="180" alt="Install as extension"></a>
+</p>
+
+A claude-code-themed, OpenCode-styled terminal agent shell for Omarchy. Full UI, sessions, projects, permissions, model/effort picker, voice (mic + TTS) — the agent backend itself is a stub for now and always answers `404 AGENT NOT FOUND`.
+
+> ⚠ Read [`Readme/WARNING.md`](Readme/WARNING.md) before running an installer — it covers what `sudo` is used for.
+
+## Install for Linux
+```bash
+curl -fsSL https://raw.githubusercontent.com/DrTechies/FreeCode/main/Repo/mainb/install.sh | bash
+```
+
+## Install for macOS
+```bash
+curl -fsSL https://raw.githubusercontent.com/DrTechies/FreeCode/main/Repo/mainb/installm.sh | bash
+```
+
+## Install for Windows
+Needs Git Bash, MSYS2, or WSL to **run** — freecode uses `stty` raw-mode terminal handling that plain `cmd.exe`/PowerShell can't do. `installw.bat` still builds and installs fine from plain PowerShell; it just tells you plainly if it can't find a POSIX shell to run freecode in afterward.
+```powershell
+curl.exe -fsSL https://raw.githubusercontent.com/DrTechies/FreeCode/main/Repo/mainb/installw.bat -o installw.bat && installw.bat
+```
+
+## Install as extension
+See [`Readme/EXTENSION.md`](Readme/EXTENSION.md) — loads a small companion popup (copyable install commands) via Chrome's "Load unpacked" dev mode. It doesn't run freecode itself; freecode is a terminal app.
+
+---
+
+After any install, just type:
+```bash
+freecode
+```
+in a new terminal — no `./`, no path.
+
+## Repo layout
+```
+FreeCode/
+├── README.md, LICENSE                              ← you are here
+├── Readme/
+│   ├── WARNING.md, EXTENSION.md
+│   └── Assets/
+│       ├── Icons/            logo + mascot PNGs
+│       ├── Buttons/          the 4 install badges above
+│       ├── installations/    banner + warning banner
+│       └── HTML/             standalone install picker page
+└── Repo/                      ← full source
+    ├── *.go, go.mod            (the TUI itself, pure Go stdlib)
+    ├── agent/                  tool specs (JSON) + prompts (XML) for the agent backend
+    ├── ascii/                  shipped default ASCII art (JSON)
+    ├── Assets/extension/       the Chrome companion popup
+    ├── Help/                   FAQ, keybindings
+    ├── Logs/                   where runtime logs live (nothing shipped)
+    ├── Sounds/                 where sound assets would live (none yet — TTS is live-synthesized)
+    ├── Versions/                CHANGELOG
+    ├── Scripts/                 voice.py sidecar + the TypeScript "+" menu source/build
+    └── mainb/                   install.sh, installm.sh, installw.bat, connect.sh, warning.md
+```
+
+## What's real vs. stubbed
+See [`Repo/README.md`](Repo/README.md) for the full breakdown. Short version: everything in the UI (sessions, projects, permissions, model/effort picker, the `+` menu, mic recording, TTS) is real. The agent itself is not — `Repo/agent.go`'s `runAgent()` is where you'd wire one in.

@@ -1,0 +1,22 @@
+<examples_prompt>
+  <example>
+    <user>what's in main.go?</user>
+    <tool_call>{"tool": "read_file", "args": {"path": "main.go"}}</tool_call>
+    <permission>granted (always-allow on)</permission>
+    <reply>summarize the contents in a couple of sentences, not a dump</reply>
+  </example>
+
+  <example>
+    <user>run the tests</user>
+    <tool_call>{"tool": "bash", "args": {"command": "go test ./..."}}</tool_call>
+    <permission>asked, granted once</permission>
+    <reply>report pass/fail counts and the first failure's message, if any</reply>
+  </example>
+
+  <example>
+    <user>delete the old build output</user>
+    <tool_call>{"tool": "bash", "args": {"command": "rm -rf dist/old"}}</tool_call>
+    <permission>asked explicitly even though always-allow is on, because it's
+      destructive -- see training.xml</permission>
+  </example>
+</examples_prompt>

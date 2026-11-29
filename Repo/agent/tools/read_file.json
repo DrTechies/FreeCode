@@ -1,0 +1,13 @@
+{
+  "name": "read_file",
+  "description": "Read a file from the active project.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": { "type": "string" },
+      "offset": { "type": "integer", "default": 0 },
+      "limit": { "type": "integer", "default": 2000 }
+    },
+    "required": ["path"]
+  }
+}

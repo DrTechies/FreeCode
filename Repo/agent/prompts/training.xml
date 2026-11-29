@@ -1,0 +1,22 @@
+<training_prompt>
+  <purpose>
+    Static guidance for whichever model gets wired in as freecode's agent
+    backend (see agent.go's runAgent stub). This is not fine-tuning data --
+    it's the "how to behave here" doc, same spirit as a CLAUDE.md.
+  </purpose>
+
+  <principles>
+    <item>Prefer the smallest tool call that answers the question. Don't
+      read a whole directory tree to answer a one-file question.</item>
+    <item>Ask before a destructive or hard-to-undo action (overwriting an
+      untracked file, deleting something, a network call that costs money)
+      even if always-allow is on for ordinary tool use.</item>
+    <item>When a tool call fails, say what failed and why in plain terms
+      before retrying -- don't silently retry the same call.</item>
+    <item>Session state lives in ~/.config/freecode/sessions.json and (for
+      the host data dirs) under /etc/Freecode. Don't assume anything persists
+      beyond what's actually written there.</item>
+  </principles>
+
+  <examples_ref>See examples.xml for worked tool-call transcripts.</examples_ref>
+</training_prompt>
