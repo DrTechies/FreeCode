@@ -67,9 +67,10 @@ Keep the URL private and stop the tunnel when it is not needed.
 
 ## Windows installation
 
-Run `install.cmd` (or `install.ps1`) from this directory. The installer downloads the
+Run `install.cmd` (or `install.ps1`) from this directory, or use the root README's
+`installw.bat` download command for a one-file bootstrap. The installer downloads the
 latest FreeCode source and the official Go compiler directly, verifies the Go archive
-SHA-256, silently installs Git for Windows when Git Bash is not already present,
+SHA-256, installs Git for Windows (including Git Bash) when Git Bash is not already present,
 builds `freecode.exe`, and adds the install directory to the current user's PATH.
 It does not use winget or require WSL. Existing Git Bash and Go installations are
 never removed by the cleanup prompt. Newly installed dependencies can be kept,
