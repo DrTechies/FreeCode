@@ -37,6 +37,18 @@ specs. The permission prompt currently approves contacting the chat backend;
 it does not authorize arbitrary command execution or file changes. Do not
 treat the tool list as live functionality.
 
+## Local Ollama mode
+
+Run FreeCode against a model installed on the local Ollama server:
+
+```bash
+ollama serve
+ollama pull qwen2.5:0.5b
+freecode -l qwen2.5:0.5b
+```
+
+`freecode -l <model>` requires the Ollama CLI and a running local Ollama server at `127.0.0.1:11434`. It verifies that the requested model is already installed, forces FreeCode to use the local endpoint and selected model, and then opens the normal FreeCode TUI. If the model is missing, pull it with `ollama pull <model>`. This mode does not use a configured remote FreeCode/Ollama endpoint.
+
 ## Updating FreeCode
 
 FreeCode includes CLI commands for pulling source and rebuilding the installed executable:
