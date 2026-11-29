@@ -52,7 +52,7 @@ type app struct {
 	curSess  int
 
 	msgs  []chatMsg
-	input string
+	input string\n\tanimatedText string\n\tanimatedMsg int
 
 	paletteOpen bool
 	paletteSel  int
