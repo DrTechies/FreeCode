@@ -2,21 +2,12 @@ package main
 
 type modelEntry struct {
 	name string
-	tag  string // plan tag shown next to the name, "" if already available
+	tag  string
 }
 
-var modelList = []modelEntry{
-	{"Fable 5.2", "Pro, Max, or Ultra"},
-	{"Opus 5.5", "Pro"},
-	{"Sonnet 5.5", ""},
-	{"Haiku 5.5", ""},
-	{"Fable 5.1", "Pro, Max, or Ultra"},
-	{"Fable 5", "Pro, Max, or Ultra"},
-	{"Opus 5", "Pro"},
-	{"Opus 4.8", "Pro"},
-	{"Opus 4.7", "Pro"},
-	{"Opus 4.6", "Pro"},
-}
+// The UI label is intentionally friendly; the actual Ollama model ID is
+// configured separately in agent.go / FREECODE_OLLAMA_MODEL.
+var modelList = []modelEntry{{"Sonnet 5", ""}}
 
 var effortList = []string{"Low", "Medium", "High", "Extra", "Max"}
 
@@ -31,7 +22,6 @@ func (a *app) openModel() {
 	}
 }
 
-// compact menu rows: 0 = effort, 1 = more models
 func (a *app) modelMove(d int) {
 	a.modelSel += d
 	if a.modelSel < 0 {
@@ -69,11 +59,10 @@ func (a *app) listMove(d int) {
 }
 
 func (a *app) listEnter() {
-	m := modelList[a.listSel]
-	if m.tag != "" {
-		a.status = m.name + " needs " + m.tag + " — upgrade required (stub, not wired up)"
+	if len(modelList) == 0 {
 		return
 	}
+	m := modelList[a.listSel]
 	a.model = m.name
 	a.modelListOpen = false
 	a.modelOpen = false

@@ -1,22 +1,12 @@
 <tooling_prompt>
-  <protocol>
-    Tools are declared as plain JSON Schema specs, one file per tool, under
-    agent/tools/*.json (name, description, parameters). A tool call is a
-    single JSON object: {"tool": "<name>", "args": {...}}. One tool call per
-    turn -- don't batch several into one message.
-  </protocol>
-
-  <gating>
-    The host (freecode, in Go) owns permission + logging. It intercepts every
-    tool call before it reaches whatever executes it, checks perm/, logs the
-    attempt, and only then runs it (or returns a denial). You never bypass
-    this -- there is no direct execution path that skips it.
-  </gating>
-
-  <available_tools>
-    bash, read_file, write_file, search, fetch_url -- see their individual
-    JSON specs in agent/tools/ for exact parameters. That directory is the
-    source of truth, not this list; a tool added there is available without
-    touching this file.
-  </available_tools>
+  <status>
+    The JSON files under agent/tools/*.json are retained as tool schemas for
+    future development and are displayed as reference material in the UI.
+    They are not registered with the model API and are not executable.
+  </status>
+  <host_limit>
+    The current FreeCode host only sends conversational requests to Ollama.
+    It does not dispatch tool calls. Never imply that bash, read_file,
+    write_file, search, or fetch_url has run. Do not fabricate tool results.
+  </host_limit>
 </tooling_prompt>

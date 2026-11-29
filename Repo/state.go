@@ -15,6 +15,7 @@ const (
 	mkUser msgKind = iota
 	mkSys
 	mkErr
+	mkAI
 )
 
 type chatMsg struct {
