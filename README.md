@@ -22,10 +22,16 @@ curl -fsSL https://raw.githubusercontent.com/DrTechies/FreeCode/main/Repo/mainb/
 ```
 
 ## Install for Windows
-Needs Git Bash, MSYS2, or WSL to **run** — freecode uses `stty` raw-mode terminal handling that plain `cmd.exe`/PowerShell can't do. `installw.bat` still builds and installs fine from plain PowerShell; it just tells you plainly if it can't find a POSIX shell to run freecode in afterward.
-```powershell
+Run this from **Command Prompt** (no WSL, winget, preinstalled Git Bash, or preinstalled Go required). The installer checks for Git Bash, installs the portable Git Bash runtime if missing, downloads and verifies the official Go compiler, builds FreeCode, and adds it to your user PATH.
+```bat
 curl.exe -fsSL https://raw.githubusercontent.com/DrTechies/FreeCode/main/Repo/mainb/installw.bat -o installw.bat && installw.bat
 ```
+Or, if you have downloaded the repository ZIP, open `Repo` and run `install.cmd`.
+After installation, open a **new** CMD or PowerShell window and run:
+```powershell
+freecode
+```
+The installer offers to clean up only the Git Bash and Go components it installed itself.
 
 ## Install as extension
 See [`Readme/EXTENSION.md`](Readme/EXTENSION.md) — loads a small companion popup (copyable install commands) via Chrome's "Load unpacked" dev mode. It doesn't run freecode itself; freecode is a terminal app.
