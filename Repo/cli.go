@@ -288,6 +288,11 @@ func configureLocalOllama(model string) error {
 	if err != nil {
 		return fmt.Errorf("Ollama is not installed or is not on PATH; install Ollama first (https://ollama.com/download)")
 	}
+	// Force the Ollama CLI check to use the local daemon even if the user's
+	// shell normally points OLLAMA_HOST at a remote server.
+	if err := os.Setenv("OLLAMA_HOST", "http://127.0.0.1:11434"); err != nil {
+		return err
+	}
 	cmd := exec.Command(ollama, "list")
 	out, err := cmd.Output()
 	if err != nil {
