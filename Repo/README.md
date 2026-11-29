@@ -37,6 +37,23 @@ specs. The permission prompt currently approves contacting the chat backend;
 it does not authorize arbitrary command execution or file changes. Do not
 treat the tool list as live functionality.
 
+## Updating FreeCode
+
+FreeCode includes CLI commands for pulling source and rebuilding the installed executable:
+
+```bash
+freecode pull
+freecode upgrade
+freecode upgrade --confirm
+```
+
+- `freecode pull` clones or refreshes the managed source checkout at `~/.local/share/freecode/source` (or `$XDG_DATA_HOME/freecode/source`). It refuses to overwrite a checkout with local changes.
+- `freecode upgrade` builds a candidate executable from the pulled `Repo/` source and stages it at `~/.freecode-update/new`. It does not replace the installed executable yet.
+- `freecode upgrade --confirm` installs the staged candidate. System-wide Linux/macOS installs may ask for sudo; Windows schedules the replacement after the current process exits.
+- `freecode upgrade --automatic` runs those three steps in order and stops if any step fails.
+
+The upgrade build requires Git and Go. These commands update only this local FreeCode installation; they do not push commits or publish a FreeAdmin release.
+
 ## Build and run
 
 ```sh
@@ -60,7 +77,7 @@ The endpoint accepts the tunnel base URL (no `/api` suffix). `FREECODE_REMOTE_UR
 is also accepted as a fallback. The manifest can supply the default Ollama model;
 `FREECODE_OLLAMA_MODEL` overrides it. FreeCode checks the optional manifest at
 startup with a short timeout and displays an update notice when a version differs.
-This first integration does not download or replace the executable automatically.
+The startup manifest notice can stage an update from the configured archive. The CLI upgrade commands above provide a source-build workflow for replacing the local executable.
 A Quick Tunnel exposes Ollama and update files publicly to anyone with its URL.
 Keep the URL private and stop the tunnel when it is not needed.
 
