@@ -55,6 +55,14 @@ freecode upgrade --confirm
 
 The upgrade build requires Git and Go. These commands update only this local FreeCode installation; they do not push commits or publish a FreeAdmin release.
 
+For a local Ollama model, install and start Ollama, pull a model, then launch FreeCode with:
+
+```bash
+ollama serve
+ollama pull qwen2.5:0.5b
+freecode -l qwen2.5:0.5b
+```
+
 After any install, just type:
 ```bash
 freecode
