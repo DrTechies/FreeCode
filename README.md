@@ -38,6 +38,31 @@ See [`Readme/EXTENSION.md`](Readme/EXTENSION.md) — loads a small companion pop
 
 ---
 
+## Updating FreeCode
+
+FreeCode includes CLI commands for pulling source and rebuilding the installed executable:
+
+```bash
+freecode pull
+freecode upgrade
+freecode upgrade --confirm
+```
+
+- `freecode pull` clones or refreshes the managed source checkout at `~/.local/share/freecode/source` (or `$XDG_DATA_HOME/freecode/source`). It refuses to overwrite a checkout with local changes.
+- `freecode upgrade` builds a candidate executable from the pulled `Repo/` source and stages it at `~/.freecode-update/new`. It does not replace the installed executable yet.
+- `freecode upgrade --confirm` installs the staged candidate. System-wide Linux/macOS installs may ask for sudo; Windows schedules the replacement after the current process exits.
+- `freecode upgrade --automatic` runs those three steps in order and stops if any step fails.
+
+The upgrade build requires Git and Go. These commands update only this local FreeCode installation; they do not push commits or publish a FreeAdmin release.
+
+For a local Ollama model, install and start Ollama, pull a model, then launch FreeCode with:
+
+```bash
+ollama serve
+ollama pull qwen2.5:0.5b
+freecode -l qwen2.5:0.5b
+```
+
 After any install, just type:
 ```bash
 freecode
