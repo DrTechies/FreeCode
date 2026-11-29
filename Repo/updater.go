@@ -15,10 +15,17 @@ import (
 )
 
 var currentVersion="dev"
-var remoteDefaultModel string\nvar remoteManifest releaseManifest
+var remoteDefaultModel string
+var remoteManifest releaseManifest
 type releaseManifest struct { Version string `json:"version"`; Model string `json:"model"`; Archive string `json:"archive"` }
 func manifestURL()string{u:=strings.TrimSpace(os.Getenv("FREECODE_UPDATE_URL"));if u==""{return ""};return u}
-\nfunc applyStagedUpdate() {\n home,e:=os.UserHomeDir();if e!=nil{return}; staged:=strings.TrimSpace(filepath.Join(home,".freecode-update","new"));if _,e=os.Stat(staged);e!=nil{return};exe,e:=os.Executable();if e!=nil{return};if os.Rename(staged,exe)==nil{os.Chmod(exe,0755)}\n}\nfunc (a *app) stageRemoteUpdate() { if remoteManifest.Archive==""{a.status="Update manifest has no archive";return}; r,e:=(&http.Client{Timeout:60*time.Second}).Get(remoteManifest.Archive);if e!=nil{a.status="Update download failed: "+e.Error();return};defer r.Body.Close();if r.StatusCode!=200{a.status=fmt.Sprintf("Update download HTTP %d",r.StatusCode);return}; home,e:=os.UserHomeDir();if e!=nil{a.status=e.Error();return};stage:=filepath.Join(home,".freecode-update");os.RemoveAll(stage);os.MkdirAll(stage,0700);gz,e:=gzip.NewReader(r.Body);if e!=nil{a.status=e.Error();return};defer gz.Close();tr:=tar.NewReader(gz);target:="freecode-"+runtime.GOOS+"-"+runtime.GOARCH;if runtime.GOOS=="windows"{target+=".exe"};found:=false;for{h,e:=tr.Next();if e==io.EOF{break};if e!=nil{a.status=e.Error();return};n:=filepath.Clean(h.Name);if filepath.IsAbs(n)||strings.Contains(n,".."){a.status="Unsafe update archive rejected";return};if filepath.Base(n)==target{f,e:=os.OpenFile(filepath.Join(stage,"new"),os.O_CREATE|os.O_TRUNC|os.O_WRONLY,0700);if e!=nil{a.status=e.Error();return};_,e=io.Copy(f,tr);f.Close();if e!=nil{a.status=e.Error();return};found=true}};if !found{a.status="No executable for this platform in update archive";return};a.status="Update staged. Ctrl+C and relaunch to apply."}\n\nfunc (a *app) checkRemoteRelease(){
+
+func applyStagedUpdate() {
+ home,e:=os.UserHomeDir();if e!=nil{return}; staged:=strings.TrimSpace(filepath.Join(home,".freecode-update","new"));if _,e=os.Stat(staged);e!=nil{return};exe,e:=os.Executable();if e!=nil{return};if os.Rename(staged,exe)==nil{os.Chmod(exe,0755)}
+}
+func (a *app) stageRemoteUpdate() { if remoteManifest.Archive==""{a.status="Update manifest has no archive";return}; r,e:=(&http.Client{Timeout:60*time.Second}).Get(remoteManifest.Archive);if e!=nil{a.status="Update download failed: "+e.Error();return};defer r.Body.Close();if r.StatusCode!=200{a.status=fmt.Sprintf("Update download HTTP %d",r.StatusCode);return}; home,e:=os.UserHomeDir();if e!=nil{a.status=e.Error();return};stage:=filepath.Join(home,".freecode-update");os.RemoveAll(stage);os.MkdirAll(stage,0700);gz,e:=gzip.NewReader(r.Body);if e!=nil{a.status=e.Error();return};defer gz.Close();tr:=tar.NewReader(gz);target:="freecode-"+runtime.GOOS+"-"+runtime.GOARCH;if runtime.GOOS=="windows"{target+=".exe"};found:=false;for{h,e:=tr.Next();if e==io.EOF{break};if e!=nil{a.status=e.Error();return};n:=filepath.Clean(h.Name);if filepath.IsAbs(n)||strings.Contains(n,".."){a.status="Unsafe update archive rejected";return};if filepath.Base(n)==target{f,e:=os.OpenFile(filepath.Join(stage,"new"),os.O_CREATE|os.O_TRUNC|os.O_WRONLY,0700);if e!=nil{a.status=e.Error();return};_,e=io.Copy(f,tr);f.Close();if e!=nil{a.status=e.Error();return};found=true}};if !found{a.status="No executable for this platform in update archive";return};a.status="Update staged. Ctrl+C and relaunch to apply."}
+
+func (a *app) checkRemoteRelease(){
  u:=manifestURL();if u==""{return}
  c:=&http.Client{Timeout:5*time.Second};r,e:=c.Get(u);if e!=nil{return};defer r.Body.Close();if r.StatusCode!=200{return}
  var m releaseManifest;if json.NewDecoder(io.LimitReader(r.Body,1<<20)).Decode(&m)!=nil{return}
