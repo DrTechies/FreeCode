@@ -12,7 +12,7 @@ import (
 )
 
 const defaultAgentModel="qwen2.5:0.5b"
-type ollamaMessage struct { Role string `json:"role"`; Content string `json:"content"`; ToolCalls []ollamaToolCall `json:"tool_calls,omitempty"` }
+type ollamaMessage struct { Role string `json:"role"`; Content string `json:"content"`; ToolCalls []ollamaToolCall `json:"tool_calls,omitempty"`; ToolName string `json:"tool_name,omitempty"` }
 type ollamaChatRequest struct { Model string `json:"model"`; Messages []ollamaMessage `json:"messages"`; Stream bool `json:"stream"`; Tools []ollamaTool `json:"tools,omitempty"` }
 type ollamaChatResponse struct { Message ollamaMessage `json:"message"`; Error string `json:"error"` }
 func ollamaEndpoint() string { base:=strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_URL"));if base==""{base=strings.TrimSpace(os.Getenv("FREECODE_REMOTE_URL"))};if base==""{base="http://127.0.0.1:11434"};base=strings.TrimRight(base,"/");if strings.HasSuffix(base,"/api"){return base+"/chat"};return base+"/api/chat" }
@@ -43,11 +43,11 @@ func (a *app) runAgent(){
   if len(m.ToolCalls)==0 {answer:=strings.TrimSpace(m.Content);if answer==""{a.agentError("Ollama returned empty response");return};a.msgs=append(a.msgs,chatMsg{kind:mkAI,text:answer,ts:time.Now()});logTool("agent.contact","model="+model,"completed");a.touchSession();return}
   for _,tc:=range m.ToolCalls{
    name:=tc.Function.Name;args:=tc.Function.Arguments
-   if !toolAllowed(name){history=append(history,ollamaMessage{Role:"tool",Content:"ERROR: tool is not permitted: "+name});continue}
+   if !toolAllowed(name){history=append(history,ollamaMessage{Role:"tool",ToolName:name,Content:"ERROR: tool is not permitted: "+name});continue}
    // The initial permission prompt is the user's approval for the agent run;
    // each tool is logged and the agent is limited to a bounded loop.
    resultText:=executeTool(a,name,args);logTool("agent.tool",name+" "+fmt.Sprint(args), "completed")
-   history=append(history,ollamaMessage{Role:"tool",Content:resultText})
+   history=append(history,ollamaMessage{Role:"tool",ToolName:name,Content:resultText})
   }
  }
  a.agentError("Agent reached the 8-step tool limit.")
