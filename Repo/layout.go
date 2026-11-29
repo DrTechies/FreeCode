@@ -88,7 +88,7 @@ func (a *app) renderMain() string {
 		}
 
 		messageText := m.text
-		if msgIndex == a.animatedMsg && m.kind == mkAI {
+		if a.animationActive && msgIndex == a.animatedMsg && (m.kind == mkUser || m.kind == mkAI) {
 			messageText = a.animatedText
 		}
 		wrapped := wrapChatText(messageText, innerW-visLen(prefix))
@@ -126,7 +126,9 @@ func (a *app) renderMain() string {
 	if a.busy {
 		y := 2 + len(visibleRows)
 		if y <= bodyH-1 {
-			b.WriteString(rowPlain(chatX+2, y, innerW, "Thinking"+strings.Repeat(".", a.thinkingFrame%3+1), colAccent, colPanel))
+			label := a.busyLabel
+			if label == "" { label = "Working..." }
+			b.WriteString(rowPlain(chatX+2, y, innerW, label, colAccent, colPanel))
 		}
 	}
 	if len(a.msgs) == 0 {
@@ -147,7 +149,6 @@ func (a *app) renderMain() string {
 		cb(colCard) + cf(colDim) + "  ☎ call" + reset)
 	inputW := cx - 3
 	in := a.input
-	if a.promptEcho != "" { in = a.promptEcho }
 	if visLen(in) > inputW && inputW > 1 {
 		in = in[visLen(in)-inputW:]
 	}
