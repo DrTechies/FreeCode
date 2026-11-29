@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"syscall"
 )
 
 type term struct {
@@ -18,19 +17,19 @@ func newTerm() *term {
 }
 
 func (t *term) raw() {
-	c := exec.Command("stty", "-F", "/dev/tty", "raw", "-echo")
+	c := exec.Command("stty", sttyDeviceFlag(), "/dev/tty", "raw", "-echo")
 	c.Stdin = os.Stdin
 	c.Run()
 }
 
 func (t *term) restore() {
-	c := exec.Command("stty", "-F", "/dev/tty", "sane")
+	c := exec.Command("stty", sttyDeviceFlag(), "/dev/tty", "sane")
 	c.Stdin = os.Stdin
 	c.Run()
 }
 
 func (t *term) size() (int, int) {
-	c := exec.Command("stty", "-F", "/dev/tty", "size")
+	c := exec.Command("stty", sttyDeviceFlag(), "/dev/tty", "size")
 	c.Stdin = os.Stdin
 	out, err := c.Output()
 	w, h := 80, 24
@@ -60,12 +59,7 @@ func (t *term) hasMore(timeoutMs int) bool {
 	if t.in.Buffered() > 0 {
 		return true
 	}
-	fd := int(os.Stdin.Fd())
-	var r syscall.FdSet
-	r.Bits[fd/64] |= 1 << (uint(fd) % 64)
-	tv := syscall.NsecToTimeval(int64(timeoutMs) * 1e6)
-	n, err := syscall.Select(fd+1, &r, nil, nil, &tv)
-	return err == nil && n > 0
+	return stdinHasMore(int(os.Stdin.Fd()), timeoutMs)
 }
 
 // reads one keypress, returns a key code string. returns "" on a ~100ms
