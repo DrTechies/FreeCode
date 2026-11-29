@@ -19,6 +19,7 @@ func main() {
 	cwd, _ := os.Getwd()
 	a.cwd = cwd
 	a.projRoot = cwd
+	a.checkRemoteRelease()
 
 	fmt.Print(altOn + hideCur)
 	t.raw()
