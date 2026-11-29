@@ -26,7 +26,17 @@ func agentSystemPrompt(a *app) string {
  b.WriteString("\\nAvailable tool schemas: " + toolSchemasForPrompt())
  return b.String()
 }
+func activeAgentModel() string {
+	model := strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_MODEL"))
+	if model == "" { model = strings.TrimSpace(remoteDefaultModel) }
+	if model == "" { model = defaultAgentModel }
+	return model
+}
+
 func (a *app) runAgent(){
+ model := activeAgentModel()
+ a.busyLabel = "Working..."
+ if modelSupportsThinking(model) { a.busyLabel = "Thinking..." }
  a.busy=true
  // Keep all terminal rendering on the main goroutine. A concurrent spinner
  // redraw can interleave ANSI cursor/clear sequences with animateReply and
@@ -38,7 +48,7 @@ func (a *app) runAgent(){
  start:=0;if len(a.msgs)>24{start=len(a.msgs)-24}
  for _,m:=range a.msgs[start:]{switch m.kind{case mkUser:history=append(history,ollamaMessage{Role:"user",Content:m.text});case mkAI:history=append(history,ollamaMessage{Role:"assistant",Content:m.text})}}
  if len(history)==1{a.agentError("nothing to send");return}
- model:=strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_MODEL"));if model==""{model=remoteDefaultModel};if model==""{model=defaultAgentModel}
+ model:=activeAgentModel()
  client:=&http.Client{Timeout:150*time.Second}
  for step:=0;step<8;step++{
   payload,err:=json.Marshal(ollamaChatRequest{Model:model,Messages:history,Stream:false,Tools:toolDefs()});if err!=nil{a.agentError("encode request: "+err.Error());return}
@@ -65,7 +75,7 @@ func (a *app) agentError(message string){a.msgs=append(a.msgs,chatMsg{kind:mkErr
 
 func (a *app) animateReply(text string) {
  if a.scr!=scrMain{return}
- a.animatedMsg=len(a.msgs)-1;a.animatedText="";draw(a)
+ a.animatedMsg=len(a.msgs)-1;a.animatedText="";a.animationActive=true;draw(a)
  time.Sleep(time.Second)
  words:=strings.Fields(text);cut:=0
  if len(words)>5 {cut=5}
@@ -73,5 +83,22 @@ func (a *app) animateReply(text string) {
  if cut>0 {for _,r:=range prefix+" " {a.animatedText+=string(r);draw(a);time.Sleep(50*time.Millisecond)}}
  rest:=text[len(prefix):]
  for _,r:=range rest {a.animatedText+=string(r);draw(a);time.Sleep(15*time.Millisecond)}
- a.animatedText=text;draw(a)
+ a.animatedText=text;a.animationActive=false;draw(a)
+}
+
+func (a *app) animateUserPrompt(text string) {
+ if a.scr != scrMain || len(a.msgs) == 0 { return }
+ a.animatedMsg = len(a.msgs)-1
+ a.animatedText = ""
+ a.animationActive = true
+ draw(a)
+ time.Sleep(200*time.Millisecond)
+ for _, r := range text {
+  a.animatedText += string(r)
+  draw(a)
+  time.Sleep(12*time.Millisecond)
+ }
+ a.animatedText = text
+ a.animationActive = false
+ draw(a)
 }
