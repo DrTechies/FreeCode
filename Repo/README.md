@@ -63,3 +63,24 @@ startup with a short timeout and displays an update notice when a version differ
 This first integration does not download or replace the executable automatically.
 A Quick Tunnel exposes Ollama and update files publicly to anyone with its URL.
 Keep the URL private and stop the tunnel when it is not needed.
+
+
+## Windows installation
+
+Run `install.cmd` (or `install.ps1`) from this directory. The installer downloads the
+latest FreeCode source and the official Go compiler directly, verifies the Go archive
+SHA-256, silently installs Git for Windows when Git Bash is not already present,
+builds `freecode.exe`, and adds the install directory to the current user's PATH.
+It does not use winget or require WSL. Existing Git Bash and Go installations are
+never removed by the cleanup prompt. Newly installed dependencies can be kept,
+removed together, or selected individually.
+
+Open a new PowerShell or Command Prompt window after installation and run:
+
+```powershell
+freecode
+```
+
+The optional `FREECODE_UPDATE_URL` manifest currently provides startup update
+notices and a remote default model. It does not yet silently replace a running
+FreeCode executable; update binaries through the FreeAdmin release process.
