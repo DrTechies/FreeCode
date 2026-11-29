@@ -12,6 +12,9 @@ func main() {
 	if handled, code := runCLI(os.Args[1:]); handled {
 		os.Exit(code)
 	}
+	if handled, code := runLocalMode(os.Args[1:]); handled {
+		os.Exit(code)
+	}
 	applyStagedUpdate()
 	fsNote := ensureDataDirs()
 	initAscii()
