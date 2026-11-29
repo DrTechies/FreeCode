@@ -29,8 +29,8 @@ func (a *app) checkRemoteRelease(){
  u:=manifestURL();if u==""{return}
  c:=&http.Client{Timeout:5*time.Second};r,e:=c.Get(u);if e!=nil{return};defer r.Body.Close();if r.StatusCode!=200{return}
  var m releaseManifest;if json.NewDecoder(io.LimitReader(r.Body,1<<20)).Decode(&m)!=nil{return}
- remoteDefaultModel=strings.TrimSpace(m.Model)
- if m.Version!=""&&currentVersion!="dev"&&m.Version!=currentVersion {a.status="update available: "+m.Version+" (enter to install)"}
+ remoteManifest=m;remoteDefaultModel=strings.TrimSpace(m.Model)
+ if m.Version!=""&&currentVersion!="dev"&&m.Version!=currentVersion {a.status="update available: "+m.Version+" (press y to stage)"}
 }
 func updatePlatform()string{switch runtime.GOOS{case "windows":return "windows-"+runtime.GOARCH+".exe";case "darwin":return "darwin-"+runtime.GOARCH;default:return "linux-"+runtime.GOARCH}}
 func (a *app) stageUpdate(m releaseManifest)error{
