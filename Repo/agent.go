@@ -9,7 +9,6 @@ import (
  "os"
  "strings"
  "time"
- "sync"
 )
 
 const defaultAgentModel="qwen2.5:0.5b"
