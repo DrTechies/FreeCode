@@ -80,6 +80,7 @@ func (a *app) renderMain() string {
 		}
 		b.WriteString(at(x, y) + cb(colPanel) + pre + prefix + reset + cb(colPanel) + cf(col) + line + reset)
 	}
+	if a.busy { b.WriteString(rowPlain(chatX+2, 2+len(a.msgs[start:]), chatW-4, "Thinking"+strings.Repeat(".", a.thinkingFrame%3+1), colAccent, colPanel)) }
 	if len(a.msgs) == 0 {
 		hint := "type a message and hit enter — ctrl+p for commands, ctrl+o to change model"
 		b.WriteString(rowPlain(chatX+2, 2, chatW-4, hint, colDim, colPanel))
@@ -98,6 +99,7 @@ func (a *app) renderMain() string {
 		cb(colCard) + cf(colDim) + "  ☎ call" + reset)
 	inputW := cx - 3
 	in := a.input
+	if a.promptEcho != "" { in = a.promptEcho }
 	if visLen(in) > inputW && inputW > 1 {
 		in = in[visLen(in)-inputW:]
 	}
