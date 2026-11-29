@@ -1,12 +1,1 @@
-<tooling_prompt>
-  <status>
-    The JSON files under agent/tools/*.json are retained as tool schemas for
-    future development and are displayed as reference material in the UI.
-    They are not registered with the model API and are not executable.
-  </status>
-  <host_limit>
-    The current FreeCode host only sends conversational requests to Ollama.
-    It does not dispatch tool calls. Never imply that bash, read_file,
-    write_file, search, or fetch_url has run. Do not fabricate tool results.
-  </host_limit>
-</tooling_prompt>
+<tooling_prompt><status>Tools are registered with Ollama and dispatched by the host.</status><host_limit>Use tool calls for real actions. Tool output is authoritative; report failures honestly. Keep actions within the active project unless user directs otherwise.</host_limit></tooling_prompt>\n
