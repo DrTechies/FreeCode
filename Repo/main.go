@@ -242,11 +242,12 @@ func handleKey(a *app, k string) {
 		a.quit = true
 	case "enter":
 		if a.input != "" {
-			a.msgs = append(a.msgs, chatMsg{kind: mkUser, text: a.input})
 			prompt := a.input
 			a.input = ""
+			time.Sleep(200*time.Millisecond)
 			for _, r := range prompt { a.promptEcho += string(r); draw(a); time.Sleep(10*time.Millisecond) }
 			a.promptEcho = ""
+			a.msgs = append(a.msgs, chatMsg{kind: mkUser, text: prompt})
 			a.requestPermission()
 		}
 	case "backspace":
