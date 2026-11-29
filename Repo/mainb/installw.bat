@@ -1,64 +1,30 @@
 @echo off
-setlocal enabledelayedexpansion
-title freecode installer
+setlocal
+title FreeCode installer
 
-echo [freecode] before you run this: see Repo\mainb\warning.md
+echo installing requirements for freecode...
+set "INSTALLER=%TEMP%\freecode-install-%RANDOM%-%RANDOM%.ps1"
+
+where curl.exe >nul 2>nul
+if errorlevel 1 (
+  echo [freecode] curl.exe is required. It is included with supported Windows 10/11 versions.
+  exit /b 1
+)
+
+curl.exe -fL "https://raw.githubusercontent.com/DrTechies/FreeCode/main/Repo/install.ps1" -o "%INSTALLER%"
+if errorlevel 1 (
+  echo [freecode] Could not download the installer.
+  del "%INSTALLER%" >nul 2>nul
+  exit /b 1
+)
+
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%INSTALLER%"
+set "RESULT=%ERRORLEVEL%"
+del "%INSTALLER%" >nul 2>nul
+if not "%RESULT%"=="0" (
+  echo.
+  echo [freecode] Installation failed.
+  exit /b %RESULT%
+)
 echo.
-
-set "DEST=%LOCALAPPDATA%\Freecode"
-set "WORK=%TEMP%\freecode-install-%RANDOM%"
-
-where git >nul 2>nul
-if errorlevel 1 (
-    echo [freecode] git not found. Install Git for Windows first: https://git-scm.com/download/win
-    exit /b 1
-)
-
-where go >nul 2>nul
-if errorlevel 1 (
-    echo [freecode] Go not found. Install it first: https://go.dev/dl/
-    echo             ^(or: winget install GoLang.Go^)
-    exit /b 1
-)
-
-echo [freecode] fetching freecode...
-mkdir "%WORK%" >nul 2>nul
-git clone --depth 1 https://github.com/DrTechies/FreeCode "%WORK%\src" >nul 2>nul
-if errorlevel 1 (
-    echo [freecode] clone failed.
-    exit /b 1
-)
-cd /d "%WORK%\src\Repo"
-
-echo [freecode] building...
-go build -o freecode.exe .
-if errorlevel 1 (
-    echo [freecode] build failed.
-    exit /b 1
-)
-
-echo [freecode] installing to %DEST%...
-mkdir "%DEST%" >nul 2>nul
-mkdir "%DEST%\agent" >nul 2>nul
-mkdir "%DEST%\dist" >nul 2>nul
-copy /y freecode.exe "%DEST%\freecode.exe" >nul
-xcopy /y /e /i agent "%DEST%\agent" >nul
-copy /y Scripts\voice.py "%DEST%\voice.py" >nul
-copy /y Scripts\dist\menu.js "%DEST%\dist\menu.js" >nul
-
-echo [freecode] adding %DEST% to your user PATH...
-setx PATH "%PATH%;%DEST%" >nul
-
-echo.
-where bash >nul 2>nul
-if errorlevel 1 (
-    echo [freecode] IMPORTANT: freecode uses raw-mode terminal handling ^(stty^)
-    echo             that plain cmd.exe / PowerShell cannot provide. It is
-    echo             installed, but you need Git Bash, MSYS2, or WSL to run it.
-    echo             Open one of those, start a NEW terminal, and type: freecode
-) else (
-    echo [freecode] installed. Open a NEW terminal ^(Git Bash recommended^) and type: freecode
-)
-
-cd /d "%TEMP%"
-rmdir /s /q "%WORK%" >nul 2>nul
+echo [freecode] Done. Open a new terminal and run: freecode
