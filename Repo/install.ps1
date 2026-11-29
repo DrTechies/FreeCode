@@ -25,8 +25,8 @@ try {
     $setup=Join-Path $work $asset.name
     Invoke-WebRequest $asset.browser_download_url -OutFile $setup
     if ((Get-AuthenticodeSignature $setup).Status -ne "Valid") { throw "Git installer signature check failed." }
-    $args="/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=" + '"' + $gitRoot + '"'
-    $p=Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
+    $setupArgs="/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=" + '"' + $gitRoot + '"'
+    $p=Start-Process -FilePath $setup -ArgumentList $setupArgs -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Git installer failed: $($p.ExitCode)" }
     $bash=Join-Path $gitRoot "bin\bash.exe"
     if (-not (Test-Path $bash)) { throw "Git Bash missing after installation." }
