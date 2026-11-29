@@ -28,9 +28,11 @@ func agentSystemPrompt(a *app) string {
 }
 func (a *app) runAgent(){
  a.busy=true
- stop:=make(chan struct{})
- go func(){ticker:=time.NewTicker(350*time.Millisecond);defer ticker.Stop();for{select{case <-stop:return;case <-ticker.C:a.thinkingFrame++;draw(a)}}}()
- defer func(){close(stop);a.busy=false;draw(a)}()
+ // Keep all terminal rendering on the main goroutine. A concurrent spinner
+ // redraw can interleave ANSI cursor/clear sequences with animateReply and
+ // overwrite the sessions/chat panels.
+ draw(a)
+ defer func(){a.busy=false;draw(a)}()
  logTool("agent.contact","POST "+ollamaEndpoint(),"started")
  history:=[]ollamaMessage{{Role:"system",Content:agentSystemPrompt(a)}}
  start:=0;if len(a.msgs)>24{start=len(a.msgs)-24}
