@@ -4,7 +4,6 @@ package main
 
 import (
 	"syscall"
-	"time"
 	"unsafe"
 )
 
@@ -23,7 +22,6 @@ const (
 	enableVirtualTerminalInput = 0x0200
 	enableVirtualTerminalProcessing = 0x0004
 	waitObject0 = 0
-	waitTimeout = 258
 )
 
 type coord struct { X, Y int16 }
@@ -46,10 +44,8 @@ func consoleMode(handle syscall.Handle) (uint32, bool) {
 	r, _, _ := procGetConsoleMode.Call(uintptr(handle), uintptr(unsafe.Pointer(&mode)))
 	return mode, r != 0
 }
-
 func terminalRaw() {
-	in := syscall.Handle(syscall.Stdin)
-	out := syscall.Handle(syscall.Stdout)
+	in, out := syscall.Handle(syscall.Stdin), syscall.Handle(syscall.Stdout)
 	if mode, ok := consoleMode(in); ok {
 		savedInputMode, inputModeSaved = mode, true
 		mode &^= enableLineInput | enableEchoInput | enableProcessedInput
@@ -61,27 +57,19 @@ func terminalRaw() {
 		procSetConsoleMode.Call(uintptr(out), uintptr(mode|enableVirtualTerminalProcessing))
 	}
 }
-
 func terminalRestore() {
 	if inputModeSaved { procSetConsoleMode.Call(uintptr(syscall.Stdin), uintptr(savedInputMode)); inputModeSaved = false }
 	if outputModeSaved { procSetConsoleMode.Call(uintptr(syscall.Stdout), uintptr(savedOutputMode)); outputModeSaved = false }
 }
-
 func terminalSize() (int, int) {
 	var info consoleScreenBufferInfo
 	r, _, _ := procGetConsoleScreenBufferInfo.Call(uintptr(syscall.Stdout), uintptr(unsafe.Pointer(&info)))
 	if r == 0 { return 80, 24 }
-	w := int(info.Window.Right-info.Window.Left+1)
-	h := int(info.Window.Bottom-info.Window.Top+1)
+	w, h := int(info.Window.Right-info.Window.Left+1), int(info.Window.Bottom-info.Window.Top+1)
 	if w <= 0 || h <= 0 { return 80, 24 }
 	return w, h
 }
-
 func stdinHasMore(fd, timeoutMs int) bool {
-	wait := uint32(timeoutMs)
-	if wait > uint32((1<<31)-1) { wait = uint32((1<<31)-1) }
-	r, _, _ := procWaitForSingleObject.Call(uintptr(syscall.Stdin), uintptr(wait))
+	r, _, _ := procWaitForSingleObject.Call(uintptr(syscall.Stdin), uintptr(uint32(timeoutMs)))
 	return r == waitObject0
 }
-
-var _ = time.Millisecond
