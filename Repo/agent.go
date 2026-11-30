@@ -16,7 +16,14 @@ const defaultAgentModel="llama3.2:3b"
 type ollamaMessage struct { Role string `json:"role"`; Content string `json:"content"`; ToolCalls []ollamaToolCall `json:"tool_calls,omitempty"`; ToolName string `json:"tool_name,omitempty"` }
 type ollamaChatRequest struct { Model string `json:"model"`; Messages []ollamaMessage `json:"messages"`; Stream bool `json:"stream"`; Tools []ollamaTool `json:"tools,omitempty"` }
 type ollamaChatResponse struct { Message ollamaMessage `json:"message"`; Error string `json:"error"` }
-func ollamaEndpoint() string { base:=strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_URL"));if base==""{base=strings.TrimSpace(os.Getenv("FREECODE_REMOTE_URL"))};if base==""{base="https://tigers-neon-spouse-sunrise.trycloudflare.com"};base=strings.TrimRight(base,"/");if strings.HasSuffix(base,"/api"){return base+"/chat"};return base+"/api/chat" }
+func ollamaEndpoint() string {
+ base := strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_URL"))
+ if base == "" { base = strings.TrimSpace(os.Getenv("FREECODE_REMOTE_URL")) }
+ if base == "" { base = "http://127.0.0.1:11434" }
+ base = strings.TrimRight(base, "/")
+ if strings.HasSuffix(base, "/api") { return base + "/chat" }
+ return base + "/api/chat"
+}
 func agentSystemPrompt(a *app) string {
  var b strings.Builder
  b.WriteString("You are FreeCode, an agentic coding assistant inside a terminal UI. Be concise and practical. Use tools when needed, do not claim actions without tool results. Project directory: " + a.cwd + "\\n")
@@ -79,6 +86,9 @@ func (a *app) runAgent(){
  for step:=0;step<8;step++{
   payload,err:=json.Marshal(ollamaChatRequest{Model:model,Messages:history,Stream:false,Tools:toolDefs()});if err!=nil{a.agentError("encode request: "+err.Error());return}
   req,err:=http.NewRequest(http.MethodPost,ollamaEndpoint(),bytes.NewReader(payload));if err!=nil{a.agentError(err.Error());return};req.Header.Set("Content-Type","application/json")
+  token := strings.TrimSpace(os.Getenv("FREECODE_API_TOKEN"))
+  if token == "" { token = strings.TrimSpace(os.Getenv("FREECODE_API_KEY")) }
+  if token != "" { req.Header.Set("Authorization", "Bearer " + token) }
   started:=time.Now()
   resp,err:=client.Do(req);if err!=nil{
    appendRequestLog(fmt.Sprintf("HTTP (connection failed)\nMODEL: %s\nURL: %s\nU: %s\nREQUEST JSON: %s\nERROR: %v\nDURATION: %s",model,ollamaEndpoint(),latestUserPrompt(history),string(payload),err, time.Since(started)))
