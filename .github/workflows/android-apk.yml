@@ -3,14 +3,10 @@ name: Build FreeCode Android APK
 on:
   push:
     branches: [main]
-    paths:
-      - "Repo/Android/**"
-      - ".github/workflows/android-apk.yml"
+    paths: ["Repo/Android/**", ".github/workflows/android-apk.yml"]
   pull_request:
     branches: [main]
-    paths:
-      - "Repo/Android/**"
-      - ".github/workflows/android-apk.yml"
+    paths: ["Repo/Android/**", ".github/workflows/android-apk.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,36 +18,69 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
-      - name: Build debug APK
+      - name: Prepare stable release signing key
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freecode-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/freecode-release.jks" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' && secrets.ANDROID_STORE_PASSWORD != '' }}
+        working-directory: Repo/Android
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+      - name: Build debug APK fallback
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' || secrets.ANDROID_KEY_ALIAS == '' || secrets.ANDROID_KEY_PASSWORD == '' || secrets.ANDROID_STORE_PASSWORD == '' }}
         working-directory: Repo/Android
         run: gradle --no-daemon assembleDebug
-
-      - name: Upload APK artifact
+      - name: Upload signed APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' && secrets.ANDROID_STORE_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeCode-Android-release-apk
+          path: Repo/Android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload debug APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' || secrets.ANDROID_KEY_ALIAS == '' || secrets.ANDROID_KEY_PASSWORD == '' || secrets.ANDROID_STORE_PASSWORD == '' }}
         uses: actions/upload-artifact@v4
         with:
           name: FreeCode-Android-debug-apk
           path: Repo/Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish installable APK
-        if: github.event_name != 'pull_request'
+      - name: Publish signed installable APK
+        if: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' && secrets.ANDROID_STORE_PASSWORD != '' }}
         uses: ncipollo/release-action@v1
         with:
           tag: android-latest
-          name: FreeCode Android (latest build)
+          name: FreeCode Android (signed release)
+          prerelease: true
+          allowUpdates: true
+          removeArtifacts: true
+          replacesArtifacts: true
+          artifacts: Repo/Android/app/build/outputs/apk/release/app-release.apk
+          artifactContentType: application/vnd.android.package-archive
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish debug installable APK
+        if: ${{ github.event_name != 'pull_request' && (secrets.ANDROID_KEYSTORE_BASE64 == '' || secrets.ANDROID_KEY_ALIAS == '' || secrets.ANDROID_KEY_PASSWORD == '' || secrets.ANDROID_STORE_PASSWORD == '') }}
+        uses: ncipollo/release-action@v1
+        with:
+          tag: android-latest
+          name: FreeCode Android (debug build - signing setup required)
           prerelease: true
           allowUpdates: true
           removeArtifacts: true
