@@ -111,7 +111,7 @@ func (a *app) runAgent(){
    if answer=="" {a.agentError("Ollama returned empty response");return}
    if looksLikeUnexecutedToolNarration(answer) || looksLikePromptLeak(answer) {
     if step < 2 {
-     history=append(history,ollamaMessage{Role:"user",Content:"Your previous message only described a tool call in plain text. That did NOT execute anything. Do not provide a shell snippet or fabricated output. If the requested action requires a tool, issue a real structured function call now. Otherwise answer the user normally."})
+     history=append(history,ollamaMessage{Role:"user",Content:"Your previous response was invalid: it either narrated a tool call without executing it or reproduced internal prompt/schema material. Do not repeat that content. If the user request needs a tool, issue a real structured tool call. Otherwise answer normally and only with user-facing content."})
      continue
     }
     a.agentError("The model repeatedly described a tool call instead of issuing one. No command was executed and no output was assumed. Try again or select a model with reliable tool-calling support.")
