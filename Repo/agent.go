@@ -78,21 +78,21 @@ func (a *app) runAgent(){
   req,err:=http.NewRequest(http.MethodPost,ollamaEndpoint(),bytes.NewReader(payload));if err!=nil{a.agentError(err.Error());return};req.Header.Set("Content-Type","application/json")
   started:=time.Now()
   resp,err:=client.Do(req);if err!=nil{
-   appendRequestLog(fmt.Sprintf("HTTP\\\? (connection failed)\\nMODEL: %s\\nURL: %s\\nU: %s\\nREQUEST JSON: %s\\nERROR: %v\\nDURATION: %s",model,ollamaEndpoint(),latestUserPrompt(history),string(payload),err, time.Since(started)))
+   appendRequestLog(fmt.Sprintf("HTTP (connection failed)\nMODEL: %s\nURL: %s\nU: %s\nREQUEST JSON: %s\nERROR: %v\nDURATION: %s",model,ollamaEndpoint(),latestUserPrompt(history),string(payload),err, time.Since(started)))
    a.agentError(fmt.Sprintf("Ollama connection failed: %v. Start Ollama or set FREECODE_OLLAMA_URL.",err));return
   }
   body,err:=io.ReadAll(io.LimitReader(resp.Body,8<<20));resp.Body.Close();elapsed:=time.Since(started)
-  statusLine:=fmt.Sprintf("HTTP\\\\%d",resp.StatusCode)
-  if err!=nil{appendRequestLog(fmt.Sprintf("%s\\nMODEL: %s\\nURL: %s\\nU: %s\\nREQUEST JSON: %s\\nERROR reading response: %v\\nDURATION: %s",statusLine,model,ollamaEndpoint(),latestUserPrompt(history),string(payload),err,elapsed));a.agentError(err.Error());return}
+  statusLine:=fmt.Sprintf("HTTP\\%d",resp.StatusCode)
+  if err!=nil{appendRequestLog(fmt.Sprintf("%s\nMODEL: %s\nURL: %s\nU: %s\nREQUEST JSON: %s\nERROR reading response: %v\nDURATION: %s",statusLine,model,ollamaEndpoint(),latestUserPrompt(history),string(payload),err,elapsed));a.agentError(err.Error());return}
   var result ollamaChatResponse
   decodeErr:=json.Unmarshal(body,&result)
   responseSummary:="(response JSON could not be parsed)"
   if decodeErr==nil {
    responseSummary=result.Message.Content
-   if len(result.Message.ToolCalls)>0 {responseSummary += fmt.Sprintf("\\nTOOL CALLS: %+v",result.Message.ToolCalls)}
+   if len(result.Message.ToolCalls)>0 {responseSummary += fmt.Sprintf("\nTOOL CALLS: %+v",result.Message.ToolCalls)}
    if result.Error!="" {responseSummary="SERVER ERROR: "+result.Error}
   }
-  appendRequestLog(fmt.Sprintf("%s\\nMODEL: %s\\nURL: %s\\nU: %s\\nREQUEST JSON: %s\\nF: %s\\nDURATION: %s",statusLine,model,ollamaEndpoint(),latestUserPrompt(history),string(payload),responseSummary,elapsed))
+  appendRequestLog(fmt.Sprintf("%s\nMODEL: %s\nURL: %s\nU: %s\nREQUEST JSON: %s\nF: %s\nDURATION: %s",statusLine,model,ollamaEndpoint(),latestUserPrompt(history),string(payload),responseSummary,elapsed))
   if resp.StatusCode<200||resp.StatusCode>=300{a.agentError(fmt.Sprintf("Ollama HTTP %d: %s",resp.StatusCode,strings.TrimSpace(string(body))));return}
   if decodeErr!=nil{a.agentError("invalid Ollama response");return};if result.Error!=""{a.agentError("Ollama: "+result.Error);return}
   m:=result.Message;history=append(history,m)
