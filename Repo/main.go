@@ -166,8 +166,6 @@ func handleKey(a *app, k string) {
 			a.effortMove(1)
 		case "enter":
 			a.effortEnter()
-		case "t":
-			a.thinking = !a.thinking
 		case "esc":
 			a.effortOpen = false
 		}
