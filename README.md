@@ -4,7 +4,7 @@
   <a href="#install-for-linux"><img src="Readme/Assets/Buttons/btn-linux.png" width="160" alt="Install for Linux"></a>
   <a href="#install-for-macos"><img src="Readme/Assets/Buttons/btn-macos.png" width="160" alt="Install for macOS"></a>
   <a href="#install-for-windows"><img src="Readme/Assets/Buttons/btn-windows.png" width="160" alt="Install for Windows"></a>
-  <a href="https://github.com/DrTechies/FreeCode/releases/download/android-latest/app-release.apk"><img src="Readme/Assets/Buttons/btn-android.svg" width="160" alt="Download and install FreeCode for Android"></a>
+  <a href="https://github.com/DrTechies/FreeCode/releases/download/android-latest/app-debug.apk"><img src="Readme/Assets/Buttons/btn-android.svg" width="160" alt="Download and install FreeCode for Android"></a>
   <a href="Readme/EXTENSION.md"><img src="Readme/Assets/Buttons/btn-extension.png" width="160" alt="Install as extension"></a>
 </p>
 
@@ -44,9 +44,9 @@ The rolling [desktop release](https://github.com/DrTechies/FreeCode/releases/tag
 Checksums are included as `SHA256SUMS`.
 
 ## Install for Android
-Click the Android button above to download the newest published Android APK directly. The workflow publishes a signed release when the four Android signing secrets are configured; until then it publishes a debug APK. Android may show sideloading or Play Protect warnings for externally distributed APKs. See `Repo/Android/README.md` for backend setup, voice, attachment, and signing instructions.
+Click the Android button above to download the newest published Android APK directly. GitHub Actions builds and publishes the Android APK automatically. The current workflow publishes a debug APK; Android may show sideloading or Play Protect warnings for externally distributed APKs. See `Repo/Android/README.md` for connection and build instructions.
 - Native Jetpack Compose terminal-style client with chat, settings, attachments, speech-to-text and spoken replies.
-- Connects to the FreeCode API service (port 8080) or the local Ollama bridge (port 8765).
+- Connects to your PC through the FreeCode API service (port 8080) or optional local Ollama bridge (port 8765). Neither requires API keys or access tokens.
 - Does not execute shell commands on the host PC.
 - Voice mode is push-to-talk plus spoken replies, not a telephone or VoIP call.
 - See `Repo/Android/README.md` for both connection setups.
@@ -60,7 +60,7 @@ See [`Readme/EXTENSION.md`](Readme/EXTENSION.md) — the companion popup copies 
 
 ## FreeCode API service
 
-The separate [FreeCode API repository](https://github.com/DrTechies/FreeCode-api) contains the light API landing page, API-key service, and provider proxy. It uses a second tunnel on port 8080; the Android local Ollama bridge remains on port 8765. The provider key belongs only in the API server environment.
+The separate [FreeCode API repository](https://github.com/DrTechies/FreeCode-api) contains a simple landing page and a no-auth gateway to Ollama running on your PC. It uses a Cloudflare Tunnel to forward to local port 8080; the optional Android bridge uses port 8765. No API keys, bearer tokens, or provider credentials are required. Anyone with the public address can use your PC resources, so keep it private and stop the tunnel when finished.
 
 See the [FreeCode API setup](https://github.com/DrTechies/FreeCode-api#readme).
 
