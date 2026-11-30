@@ -27,14 +27,14 @@ func ollamaEndpoint() string {
 }
 func agentSystemPrompt(a *app) string {
  var b strings.Builder
- b.WriteString("You are FreeCode, an agentic coding assistant inside a terminal UI. Be concise and practical. Use tools when needed, do not claim actions without tool results. Project directory: " + a.cwd + "\\n")
- b.WriteString("IMPORTANT TOOL RULES: A tool call is an actual structured function call, never prose or a Markdown code block. If the user asks you to run a command or perform a project action, call the appropriate tool. Never claim execution or invent output. If no tool is needed, answer normally. After a tool call, use its returned result before reporting success.\\n")
- b.WriteString("For complex answers, include a brief, user-facing reasoning summary explaining the approach and key factors. Do not expose private chain-of-thought or hidden step-by-step internal reasoning.\\n")
- b.WriteString("Tool policy: ask before destructive actions; stay within the project unless user clearly requests otherwise. Do not run destructive commands without confirmation.\\n")
+ b.WriteString("You are FreeCode, an agentic coding assistant inside a terminal UI. Be concise and practical. Use tools when needed, do not claim actions without tool results. Project directory: " + a.cwd + "\n")
+ b.WriteString("IMPORTANT TOOL RULES: A tool call is an actual structured function call, never prose or a Markdown code block. If the user asks you to run a command or perform a project action, call the appropriate tool. Never claim execution or invent output. If no tool is needed, answer normally. After a tool call, use its returned result before reporting success.\n")
+ b.WriteString("For complex answers, include a brief, user-facing reasoning summary explaining the approach and key factors. Do not expose private chain-of-thought or hidden step-by-step internal reasoning.\n")
+ b.WriteString("Tool policy: ask before destructive actions; stay within the project unless user clearly requests otherwise. Do not run destructive commands without confirmation.\n")
  for _, n := range []string{"system.xml", "training.xml", "examples.xml", "tooling.xml"} {
-  if p := strings.TrimSpace(loadedPrompts[n]); p != "" { b.WriteString("\\n--- " + n + " ---\\n" + p + "\\n") }
+  if p := strings.TrimSpace(loadedPrompts[n]); p != "" { b.WriteString("\n--- " + n + " ---\n" + p + "\n") }
  }
- b.WriteString("\\nAvailable tool schemas: " + toolSchemasForPrompt())
+ b.WriteString("\nAvailable tool schemas: " + toolSchemasForPrompt())
  return b.String()
 }
 
