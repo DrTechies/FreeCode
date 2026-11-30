@@ -206,7 +206,7 @@ private fun FreeCodeMobile() {
                 Text("FREECODE", color = Accent, fontSize = 17.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
                 Text("  //  ANDROID CLIENT", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                 Spacer(Modifier.weight(1f))
-                Text("HOST-PC INFERENCE", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Text("API / LOCAL BRIDGE", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                 TuiButton("CFG", "Settings") { settingsServer = server; settingsToken = token; showSettings = true }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -215,9 +215,9 @@ private fun FreeCodeMobile() {
                 Text("[ ${status.uppercase()} ]", color = when { status == "connected" -> Success; busy -> Accent; status == "offline" -> Error; else -> Muted }, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
             }
             if (showSettings) {
-                TuiPanel("connection", "your PC runs the model / secure tunnel") {
+                TuiPanel("connection", "FreeCode API tunnel or local PC bridge") {
                     TerminalField("SERVER URL", settingsServer, { settingsServer = it }, "https://your-tunnel.example")
-                    TerminalField("ACCESS TOKEN", settingsToken, { settingsToken = it }, "paste token from second terminal", secret = true)
+                    TerminalField("ACCESS TOKEN", settingsToken, { settingsToken = it }, "paste API key or local bridge token", secret = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TuiButton("SAVE", "Save connection") {
                             server = settingsServer.trim().trimEnd('/')
@@ -237,7 +237,7 @@ private fun FreeCodeMobile() {
                             }
                         }
                     }
-                    Text("MODEL EXECUTION: YOUR COMPUTER ONLY. This app sends prompts and attachments to your Cloudflare Tunnel. The FreeCode Bridge forwards them to Ollama on your PC; no AI model is downloaded or run on this phone. Speech-to-text may use your Android speech service.", color = Muted, fontSize = 10.sp)
+                    Text("MODEL EXECUTION: The configured API provider or your local PC handles inference. Prompts and attachments are sent to the SERVER URL you configure. Keep your API key private. No AI model is downloaded or run on this phone. Speech-to-text may use your Android speech service.", color = Muted, fontSize = 10.sp)
                 }
             }
             if (showCommands) {
