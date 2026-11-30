@@ -222,7 +222,7 @@ private fun FreeCodeMobile() {
                             }
                         }
                     }
-                    Text("MODEL EXECUTION: Your PC runs the model locally. Prompts and attachments are sent to the server address you configure. No API key or access token is used, and no model is downloaded to this phone.", color = Muted, fontSize = 10.sp)
+                    Text("MODEL EXECUTION: Your PC runs the model locally. Prompts and attachments are sent to the server address you configure. No credentials are required, and no model is downloaded to this phone.", color = Muted, fontSize = 10.sp)
                 }
             if (showCommands) {
                 TuiPanel("quick commands", "tap to insert") {
