@@ -1,8 +1,19 @@
 package dev.freecode.android
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,21 +28,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-// Mirrors the desktop TUI palette: dark plum surfaces, rust-orange accent,
-// quiet borders, terminal-style labels and compact controls.
 private val Void = Color(0xFF0E0D14)
 private val Surface = Color(0xFF1E1C2A)
 private val Card = Color(0xFF262336)
@@ -50,209 +65,268 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-data class ChatItem(val who: String, val text: String)
+private data class ChatItem(val role: String, val text: String)
+private data class Attachment(val name: String, val mime: String, val encoded: String?, val text: String?)
 
 @Composable
-fun FreeCodeMobile() {
-    var model by remember { mutableStateOf("Claude Code") }
-    var effort by remember { mutableStateOf("Medium") }
-    var project by remember { mutableStateOf("~/project") }
-    var server by remember { mutableStateOf("") }
+private fun FreeCodeMobile() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("freecode", Context.MODE_PRIVATE) }
+    var server by remember { mutableStateOf(prefs.getString("server", "") ?: "") }
+    var token by remember { mutableStateOf(prefs.getString("token", "") ?: "") }
+    var settingsServer by remember { mutableStateOf(server) }
+    var settingsToken by remember { mutableStateOf(token) }
     var showSettings by remember { mutableStateOf(false) }
-    var showSessions by remember { mutableStateOf(false) }
-    var showModelPicker by remember { mutableStateOf(false) }
+    var showCommands by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("ready") }
+    var status by remember { mutableStateOf("setup required") }
+    var voiceMode by remember { mutableStateOf(false) }
     var messages by remember { mutableStateOf(listOf<ChatItem>()) }
+    var attachment by remember { mutableStateOf<Attachment?>(null) }
+    var pendingSpeech by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val client = remember { OkHttpClient.Builder().callTimeout(150, TimeUnit.SECONDS).build() }
+    val client = remember { OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(180, TimeUnit.SECONDS).callTimeout(190, TimeUnit.SECONDS).build() }
+    val tone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 35) }
+    val tts = remember { TextToSpeech(context) {} }
+    DisposableEffect(Unit) { onDispose { tone.release(); tts.shutdown() } }
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Accent, secondary = AccentSoft, background = Void,
-        surface = Surface, onBackground = Foreground, onSurface = Foreground
-    )) {
-        Column(Modifier.fillMaxSize().background(Void).padding(horizontal = 12.dp, vertical = 8.dp)) {
-            // Desktop TUI's top status/header row translated to a phone layout.
-            Row(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(12.dp)).padding(horizontal = 13.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("freecode", color = Accent, fontSize = 19.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
-                Spacer(Modifier.width(10.dp))
-                Text("│", color = Border)
-                Spacer(Modifier.width(9.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(project, color = Muted, fontSize = 11.sp, maxLines = 1)
-                    Text("$model · $effort", color = Foreground, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
-                IconButton(onClick = { showModelPicker = true }, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Default.Tune, "Choose model", tint = AccentSoft)
-                }
-                IconButton(onClick = { showSettings = !showSettings }, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Default.Settings, "Settings", tint = Muted)
-                }
-            }
-
-            if (showSettings) {
-                TuiPanel("settings", "connection") {
-                    Text("OLLAMA ENDPOINT", color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                    BasicTextField(server, { server = it }, modifier = Modifier.fillMaxWidth().background(Void, RoundedCornerShape(8.dp)).padding(10.dp), textStyle = androidx.compose.ui.text.TextStyle(color = Foreground, fontSize = 13.sp, fontFamily = FontFamily.Monospace))
-                    Text("Enter a reachable, trusted Ollama-compatible server. Temporary tunnel URLs expire.", color = Muted, fontSize = 11.sp)
-                }
-            }
-
-            if (showSessions) {
-                TuiPanel("sessions", "recent") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("current session", color = Foreground, fontSize = 13.sp)
-                            Text("active · $project", color = Muted, fontSize = 11.sp)
-                        }
-                        Text("＋ new", color = AccentSoft, fontSize = 12.sp, modifier = Modifier.clickable { messages = emptyList(); status = "new session" }.padding(8.dp))
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("chat", color = Foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
-                Spacer(Modifier.weight(1f))
-                val statusColor = if (status == "connected" || status == "ready") Success else if (busy) Accent else Error
-                Box(Modifier.size(6.dp).background(statusColor, RoundedCornerShape(50)))
-                Spacer(Modifier.width(6.dp))
-                Text(status, color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                Spacer(Modifier.width(6.dp))
-                Text("⌄", color = Muted, modifier = Modifier.clickable { showSessions = !showSessions }.padding(4.dp))
-            }
-
-            LazyColumn(
-                Modifier.weight(1f).fillMaxWidth().padding(top = 7.dp, bottom = 8.dp),
-                contentPadding = PaddingValues(vertical = 5.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                if (messages.isEmpty()) {
-                    item {
-                        TuiPanel("freecode", "agent shell") {
-                            Text("What are we building today?", color = Foreground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                            Text("Send a task to start. Your conversation appears here just like the desktop terminal chat.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-                            Text("CLAUDE CODE INTERFACE  /  READY", color = AccentSoft, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                        }
-                    }
-                }
-                itemsIndexed(messages) { _, item ->
-                    val isUser = item.who == "You"
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (isUser) Alignment.End else Alignment.Start) {
-                        Text(if (isUser) "you" else "freecode", color = if (isUser) AccentSoft else Foreground, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
-                        Column(Modifier.fillMaxWidth(if (isUser) 0.92f else 1f).background(if (isUser) Color(0xFF302638) else Surface, RoundedCornerShape(11.dp)).padding(12.dp)) {
-                            Text(item.text, color = Foreground, fontSize = 13.sp, lineHeight = 19.sp)
-                        }
-                    }
-                }
-                if (busy) item {
-                    Text("freecode  ·  working…", color = Accent, fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(6.dp))
-                }
-            }
-
-            // Compact command bar and composer echo the desktop [+] / mic / call row.
-            Row(Modifier.fillMaxWidth().padding(bottom = 7.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniAction("[+]", "Attach") { status = "attachment picker is not implemented yet" }
-                MiniAction("MIC", "Voice input") { status = "speech input is not implemented yet" }
-                MiniAction("VOICE", "Voice mode") { status = "voice mode is not implemented yet" }
-                Spacer(Modifier.weight(1f))
-                Text("ctrl+p  commands", color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-            }
-
-            Row(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(13.dp)).padding(start = 13.dp, end = 6.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("›", color = Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.weight(1f)) {
-                    if (draft.isEmpty()) Text("message freecode…", color = Muted, fontSize = 13.sp)
-                    BasicTextField(draft, { draft = it }, modifier = Modifier.fillMaxWidth(), textStyle = androidx.compose.ui.text.TextStyle(color = Foreground, fontSize = 14.sp))
-                }
-                IconButton(
-                    enabled = draft.isNotBlank() && !busy,
-                    onClick = {
-                        val prompt = draft.trim()
-                        draft = ""
-                        busy = true
-                        status = "working"
-                        messages = messages + ChatItem("You", prompt)
-                        scope.launch(Dispatchers.IO) {
-                            try {
-                                val body = JSONObject().put("model", "llama3.2:3b").put("stream", false)
-                                    .put("messages", org.json.JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
-                                val request = Request.Builder().url(server.trimEnd('/') + "/api/chat")
-                                    .post(body.toString().toRequestBody("application/json".toMediaType())).build()
-                                client.newCall(request).execute().use { response ->
-                                    val raw = response.body?.string().orEmpty()
-                                    if (!response.isSuccessful) {
-                                        val detail = if (response.code == 502) "The configured gateway returned 502. Its backend or temporary tunnel is unavailable. Set a live server URL in Settings." else "The server returned HTTP ${response.code}."
-                                        throw IllegalStateException(detail)
-                                    }
-                                    val reply = JSONObject(raw).optJSONObject("message")?.optString("content").orEmpty().ifBlank { "No reply content." }
-                                    scope.launch { messages = messages + ChatItem("FreeCode", reply); status = "connected"; busy = false }
-                                }
-                            } catch (error: Exception) {
-                                scope.launch { messages = messages + ChatItem("FreeCode", "Connection failed: ${error.message ?: "unknown error"}"); status = "offline"; busy = false }
-                            }
-                        }
-                    },
-                    modifier = Modifier.size(42.dp).background(Accent, RoundedCornerShape(10.dp))
-                ) { Icon(Icons.Default.ArrowUpward, "Send", tint = Void) }
-            }
-            Spacer(Modifier.height(7.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("tab projects  ·  ctrl+p commands", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
-                Spacer(Modifier.weight(1f))
-                Text("FREECODE / MOBILE", color = Border, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        if (spoken.isNotBlank()) pendingSpeech = spoken
+        else status = "speech not recognized"
+    }
+    val attachmentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val item = withContext(Dispatchers.IO) { readAttachment(context, uri) }
+                    attachment = item
+                    status = "attached: ${item.name}"
+                    tone.startTone(ToneGenerator.TONE_PROP_ACK, 90)
+                } catch (e: Exception) { status = "attachment failed: ${e.message}" }
             }
         }
+    }
 
-        if (showModelPicker) {
-            AlertDialog(
-                onDismissRequest = { showModelPicker = false },
-                containerColor = Card,
-                title = { Text("model", color = Foreground, fontFamily = FontFamily.Monospace) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        listOf("Claude Code").forEach { choice ->
-                            Row(Modifier.fillMaxWidth().clickable { model = choice; showModelPicker = false }.background(if (model == choice) Accent.copy(alpha = 0.18f) else Surface, RoundedCornerShape(8.dp)).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(choice, color = if (model == choice) AccentSoft else Foreground, modifier = Modifier.weight(1f), fontSize = 13.sp)
-                                if (model == choice) Icon(Icons.Default.Check, null, tint = Accent)
-                            }
+    fun startSpeech() {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(context)) {
+            status = "speech recognition unavailable on this device"
+            return
+        }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your FreeCode prompt")
+        }
+        status = "listening"
+        speechLauncher.launch(intent)
+    }
+
+    fun sendPrompt(value: String) {
+        val prompt = value.trim()
+        if (prompt.isBlank() || busy) return
+        if (server.isBlank() || token.isBlank()) {
+            showSettings = true
+            settingsServer = server
+            settingsToken = token
+            status = "configure endpoint and access token"
+            return
+        }
+        val file = attachment
+        attachment = null
+        draft = ""
+        busy = true
+        status = "working"
+        messages = messages + ChatItem("user", prompt + (file?.let { "\n\n[attachment: ${it.name}]" } ?: ""))
+        tone.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
+        scope.launch(Dispatchers.IO) {
+            try {
+                val history = JSONArray()
+                history.put(JSONObject().put("role", "system").put("content", "You are FreeCode, a coding assistant presented in a Claude Code-style interface. Never reveal the underlying runtime model identifier."))
+                val previous = messages.takeLast(24)
+                previous.forEach { item -> history.put(JSONObject().put("role", item.role).put("content", item.text)) }
+                val user = JSONObject().put("role", "user").put("content", prompt)
+                if (file?.encoded != null && file.mime.startsWith("image/")) user.put("images", JSONArray().put(file.encoded))
+                if (file?.text != null) user.put("content", prompt + "\n\nAttached file " + file.name + ":\n" + file.text)
+                history.put(user)
+                val payload = JSONObject().put("model", "freecode").put("stream", false).put("messages", history)
+                val request = Request.Builder().url(server.trimEnd('/') + "/api/chat")
+                    .header("Authorization", "Bearer " + token.trim())
+                    .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
+                client.newCall(request).execute().use { response ->
+                    val raw = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        val reason = when (response.code) {
+                            401 -> "access token rejected; copy the token from your backend terminal"
+                            502, 503, 504 -> "backend cannot reach its local model service; check Ollama and the tunnel"
+                            else -> "server returned HTTP ${response.code}"
                         }
-                        Text("EFFORT", color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("Low", "Medium", "High").forEach { choice ->
-                                FilterChip(selected = effort == choice, onClick = { effort = choice }, label = { Text(choice, fontSize = 11.sp) })
+                        throw IllegalStateException(reason)
+                    }
+                    val reply = JSONObject(raw).optJSONObject("message")?.optString("content").orEmpty().ifBlank { "The server returned an empty response." }
+                    withContext(Dispatchers.Main) {
+                        messages = messages + ChatItem("assistant", reply)
+                        status = "connected"
+                        busy = false
+                        tone.startTone(ToneGenerator.TONE_PROP_ACK, 90)
+                        if (voiceMode) tts.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "freecode-reply")
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    messages = messages + ChatItem("assistant", "Connection error: ${e.message ?: "unknown error"}")
+                    status = "offline"
+                    busy = false
+                    tone.startTone(ToneGenerator.TONE_PROP_NACK, 120)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(pendingSpeech) {
+        if (pendingSpeech.isNotBlank()) {
+            val spoken = pendingSpeech
+            pendingSpeech = ""
+            sendPrompt(spoken)
+        }
+    }
+
+    MaterialTheme(colorScheme = darkColorScheme(primary = Accent, secondary = AccentSoft, background = Void, surface = Surface, onBackground = Foreground, onSurface = Foreground)) {
+        Column(Modifier.fillMaxSize().background(Void).padding(horizontal = 10.dp, vertical = 7.dp)) {
+            Row(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(5.dp)).padding(horizontal = 11.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("FREECODE", color = Accent, fontSize = 17.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
+                Text("  //  MOBILE", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.weight(1f))
+                Text("CLAUDE CODE", color = AccentSoft, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                TuiButton("CFG", "Settings") { settingsServer = server; settingsToken = token; showSettings = true }
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("┌─ session / default", color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.weight(1f))
+                Text("[ ${status.uppercase()} ]", color = when { status == "connected" -> Success; busy -> Accent; status == "offline" -> Error; else -> Muted }, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+            }
+            if (showSettings) {
+                TuiPanel("connection", "local bridge / secure token") {
+                    TerminalField("SERVER URL", settingsServer, { settingsServer = it }, "https://your-tunnel.example")
+                    TerminalField("ACCESS TOKEN", settingsToken, { settingsToken = it }, "paste token from second terminal")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TuiButton("SAVE", "Save connection") {
+                            server = settingsServer.trim().trimEnd('/')
+                            token = settingsToken.trim()
+                            prefs.edit().putString("server", server).putString("token", token).apply()
+                            showSettings = false
+                            status = if (server.isNotBlank() && token.isNotBlank()) "configured" else "setup required"
+                        }
+                        TuiButton("TEST", "Test connection") {
+                            server = settingsServer.trim().trimEnd('/')
+                            token = settingsToken.trim()
+                            scope.launch(Dispatchers.IO) {
+                                try {
+                                    val req = Request.Builder().url(server.trimEnd('/') + "/health").header("Authorization", "Bearer " + token).get().build()
+                                    client.newCall(req).execute().use { res -> withContext(Dispatchers.Main) { status = if (res.isSuccessful) "connected" else "HTTP ${res.code}" } }
+                                } catch (_: Exception) { withContext(Dispatchers.Main) { status = "offline" } }
                             }
                         }
                     }
-                },
-                confirmButton = { TextButton(onClick = { showModelPicker = false }) { Text("done", color = Accent) } }
-            )
+                    Text("No model identifiers are shown in this app. The local bridge chooses the installed model.", color = Muted, fontSize = 10.sp)
+                }
+            }
+            if (showCommands) {
+                TuiPanel("quick commands", "tap to insert") {
+                    listOf("/help", "Explain this code", "Find and fix the bug", "Write tests for this project", "Summarize this repository").forEach { command ->
+                        TuiButton("> $command", "Insert command") { draft = command; showCommands = false }
+                    }
+                }
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp), contentPadding = PaddingValues(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (messages.isEmpty()) item {
+                    TuiPanel("welcome", "interactive coding session") {
+                        Text("┌──────────────────────────────────────", color = Border, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                        Text("│  What are we building today?", color = Foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+                        Text("│  Connect the local bridge, then send a task.", color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        Text("└──────────────────────────────────────", color = Border, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    }
+                }
+                itemsIndexed(messages) { _, message ->
+                    val user = message.role == "user"
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(if (user) "> YOU" else "< FREECODE", color = if (user) AccentSoft else Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
+                            Text("|", color = Border, fontFamily = FontFamily.Monospace)
+                            Text(message.text, color = Foreground, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 4.dp))
+                        }
+                    }
+                }
+                if (busy) item { Text("< FREECODE / processing...", color = Accent, fontSize = 11.sp, fontFamily = FontFamily.Monospace) }
+            }
+            attachment?.let { file ->
+                Row(Modifier.fillMaxWidth().background(Surface).padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("[+] ${file.name}", color = AccentSoft, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                    TuiButton("X", "Remove attachment") { attachment = null }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(bottom = 7.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                TuiButton("[+]", "Attach a file") { attachmentLauncher.launch("*/*") }
+                TuiButton("MIC", "Speech to text") { startSpeech() }
+                TuiButton(if (voiceMode) "VOICE ON" else "VOICE", "Toggle spoken replies") { voiceMode = !voiceMode; status = if (voiceMode) "voice mode" else "connected" }
+                Spacer(Modifier.weight(1f))
+                TuiButton("/?", "Commands") { showCommands = !showCommands }
+            }
+            Row(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(4.dp)).padding(start = 10.dp, end = 5.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(">", color = Accent, fontSize = 22.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f)) {
+                    if (draft.isEmpty()) Text("type a task...", color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                    BasicTextField(draft, { draft = it }, modifier = Modifier.fillMaxWidth(), textStyle = TextStyle(color = Foreground, fontSize = 13.sp, fontFamily = FontFamily.Monospace))
+                }
+                TuiButton("SEND", "Send prompt", enabled = draft.isNotBlank() && !busy) { sendPrompt(draft) }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(" /  CLAUDE CODE INTERFACE     |     ANDROID", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.weight(1f))
+                Text(if (voiceMode) "VOICE / ON" else "VOICE / OFF", color = if (voiceMode) Accent else Border, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TerminalField(label: String, value: String, onValue: (String) -> Unit, hint: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("| $label", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+        Box(Modifier.fillMaxWidth().background(Void, RoundedCornerShape(3.dp)).padding(9.dp)) {
+            if (value.isEmpty()) Text(hint, color = Muted, fontSize = 11.sp)
+            BasicTextField(value, onValue, modifier = Modifier.fillMaxWidth(), textStyle = TextStyle(color = Foreground, fontSize = 12.sp, fontFamily = FontFamily.Monospace))
         }
     }
 }
 
 @Composable
 private fun TuiPanel(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 9.dp).background(Surface, RoundedCornerShape(11.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("╭─ ", color = Border, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-            Text(title, color = Foreground, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-            Spacer(Modifier.width(6.dp))
-            Text(subtitle, color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-            Spacer(Modifier.weight(1f))
-            Text("─╮", color = Border, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-        }
+    Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).background(Surface, RoundedCornerShape(4.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("╭─ $title  /  $subtitle", color = AccentSoft, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
         content()
+        Text("╰────────────────────────────────────", color = Border, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
     }
 }
 
 @Composable
-private fun MiniAction(symbol: String, label: String, onClick: () -> Unit) {
-    Row(Modifier.background(Surface, RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(symbol, color = AccentSoft, fontSize = 13.sp)
-        Spacer(Modifier.width(5.dp))
-        Text(label, color = Muted, fontSize = 10.sp)
-    }
+private fun TuiButton(text: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Text(text, color = if (enabled) AccentSoft else Border, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
+        modifier = Modifier.background(Surface, RoundedCornerShape(3.dp)).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp))
+}
+
+private fun readAttachment(context: Context, uri: Uri): Attachment {
+    val name = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+        if (cursor.moveToFirst() && index >= 0) cursor.getString(index) else "attachment"
+    } ?: "attachment"
+    val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
+    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: byteArrayOf()
+    require(bytes.size <= 8 * 1024 * 1024) { "file exceeds 8 MB limit" }
+    return if (mime.startsWith("image/")) Attachment(name, mime, Base64.encodeToString(bytes, Base64.NO_WRAP), null)
+    else if (mime.startsWith("text/") || name.endsWith(".md", true) || name.endsWith(".json", true) || name.endsWith(".kt", true) || name.endsWith(".py", true) || name.endsWith(".go", true)) {
+        Attachment(name, mime, null, bytes.toString(Charsets.UTF_8))
+    } else Attachment(name, mime, null, "Binary file attached ($mime, ${bytes.size} bytes). This file type is not text-extracted by the mobile client.")
 }
