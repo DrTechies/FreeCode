@@ -227,6 +227,7 @@ private fun FreeCodeMobile() {
                     }
                     Text("MODEL EXECUTION: Your PC runs the model locally. Prompts and attachments are sent to the server address you configure. No credentials are required, and no model is downloaded to this phone.", color = Muted, fontSize = 10.sp)
                 }
+            }
             if (showCommands) {
                 TuiPanel("quick commands", "tap to insert") {
                     listOf("/help", "Explain this code", "Find and fix the bug", "Write tests for this project", "Summarize this repository").forEach { command ->
