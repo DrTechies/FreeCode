@@ -14,7 +14,7 @@ Configure a different Ollama-compatible endpoint or model with:
 
 ```sh
 export FREECODE_OLLAMA_URL="http://127.0.0.1:11434"
-export FREECODE_OLLAMA_MODEL="qwen2.5:0.5b"
+export FREECODE_OLLAMA_MODEL="hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M"
 ```
 
 For a Cloudflare tunnel, set `FREECODE_OLLAMA_URL` to the current tunnel
