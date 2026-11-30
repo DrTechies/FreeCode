@@ -35,6 +35,22 @@ func executeTool(a *app, name string, args map[string]any) string {
  case "search":
   pattern:=arg("pattern"); path:=arg("path");if path==""{path="."}; p,e:=safeProjectPath(a.cwd,path);if e!=nil{return "ERROR: "+e.Error()}
   cmd:=exec.Command("rg","-n","--hidden","--glob","!**/.git/**",pattern,p);out,e:=cmd.CombinedOutput();if e!=nil&&len(out)==0{return "No matches or rg error: "+e.Error()};return string(out)
+ case "list_files":
+  p:=arg("path");if p==""{p="."};full,e:=safeProjectPath(a.cwd,p);if e!=nil{return "ERROR: "+e.Error()}
+  entries,e:=os.ReadDir(full);if e!=nil{return "ERROR: "+e.Error()}
+  limit:=intArg(args,"limit",150);if limit<1{limit=1};if limit>500{limit=500}
+  var lines []string
+  for i,entry:=range entries{if i>=limit{lines=append(lines,fmt.Sprintf("... truncated (%d entries total)",len(entries)));break};kind:="file";if entry.IsDir(){kind="dir"};lines=append(lines,fmt.Sprintf("%s  %s",kind,entry.Name()))}
+  if len(lines)==0{return "(empty directory)"};return strings.Join(lines,"\n")
+ case "git_status":
+  c:=exec.Command("git","status","--short","--branch");c.Dir=a.cwd;out,e:=c.CombinedOutput();if e!=nil{return fmt.Sprintf("git status failed: %v\n%s",e,out)};return string(out)
+ case "git_diff":
+  argsGit:=[]string{"diff","--","."};if arg("scope")=="staged"{argsGit=[]string{"diff","--cached","--","."}}
+  c:=exec.Command("git",argsGit...);c.Dir=a.cwd;out,e:=c.CombinedOutput();if e!=nil{return fmt.Sprintf("git diff failed: %v\n%s",e,out)};if len(out)==0{return "(no diff)"};if len(out)>16000{return string(out[:16000])+"\n... output truncated"};return string(out)
+ case "git_log":
+  n:=intArg(args,"limit",8);if n<1{n=1};if n>20{n=20};c:=exec.Command("git","log","-n",fmt.Sprint(n),"--oneline","--decorate");c.Dir=a.cwd;out,e:=c.CombinedOutput();if e!=nil{return fmt.Sprintf("git log failed: %v\n%s",e,out)};return string(out)
+ case "file_info":
+  p:=arg("path");full,e:=safeProjectPath(a.cwd,p);if e!=nil{return "ERROR: "+e.Error()};st,e:=os.Stat(full);if e!=nil{return "ERROR: "+e.Error()};kind:="file";if st.IsDir(){kind="directory"};return fmt.Sprintf("Path: %s\nType: %s\nSize: %d bytes\nModified: %s\nMode: %s",p,kind,st.Size(),st.ModTime().Format(time.RFC3339),st.Mode())
  case "bash":
   cmd:=arg("command"); timeout:=intArg(args,"timeout_ms",120000);if timeout<1000{timeout=1000};if timeout>300000{timeout=300000}
   c:=exec.Command("bash","-lc",cmd);c.Dir=a.cwd; c.Env=os.Environ(); c.Env=append(c.Env,"FREECODE_TOOL=1")
