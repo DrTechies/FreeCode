@@ -71,13 +71,13 @@ private data class Attachment(val name: String, val mime: String, val encoded: S
 private fun FreeCodeMobile() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("freecode_settings", Context.MODE_PRIVATE) }
-    var server by remember { mutableStateOf(prefs.getString("server", "") ?: "") }
+    var server by remember { mutableStateOf("https://spoke-quarterly-random-cet.trycloudflare.com")}
     var settingsServer by remember { mutableStateOf(server) }
     var showSettings by remember { mutableStateOf(false) }
     var showCommands by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("setup required") }
+    var status by remember { mutableStateOf("ready") }
     var voiceMode by remember { mutableStateOf(false) }
     var messages by remember { mutableStateOf(listOf<ChatItem>()) }
     var attachment by remember { mutableStateOf<Attachment?>(null) }
@@ -193,7 +193,7 @@ private fun FreeCodeMobile() {
                 Text("  //  ANDROID CLIENT", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                 Spacer(Modifier.weight(1f))
                 Text("LOCAL MODEL API", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
-                TuiButton("CFG", "Settings") { settingsServer = server; showSettings = true }
+
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("┌─ session / default", color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
