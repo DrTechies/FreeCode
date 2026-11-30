@@ -59,8 +59,8 @@ For a local Ollama model, install and start Ollama, pull a model, then launch Fr
 
 ```bash
 ollama serve
-ollama pull qwen2.5:0.5b
-freecode -l qwen2.5:0.5b
+ollama pull hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M
+freecode -l hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M
 ```
 
 After any install, just type:
