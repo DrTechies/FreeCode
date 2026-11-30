@@ -344,7 +344,7 @@ func (a *app) renderEffort() string {
 		if e == a.effort { row += "  ✓" }
 		b.WriteString(listRow(x+1, y+1+i, w-2, row, i == a.effortSel))
 	}
-	b.WriteString(rowPlain(x+2, y+h-2, w-4, "thinking: "+onoff(a.thinking)+"   (t to toggle)", colDim, colCard))
+	b.WriteString(rowPlain(x+2, y+h-2, w-4, "reasoning summaries: brief approach, not private thought traces", colDim, colCard))
 	return b.String()
 }
 
