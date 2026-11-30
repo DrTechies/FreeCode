@@ -2,55 +2,35 @@
 
 Native Android companion for FreeCode. The mobile interface is a terminal-shaped command surface with chat, attachments, voice input, and spoken replies.
 
-## Features
+## Connect through the same tunnel as desktop
 
-- Terminal-first layout with tap-operated controls
-- Server URL setting with connection test
-- Android document picker for images, text, and source files
-- Speech-to-text and spoken assistant replies
-- Conversation history sent to the configured backend
-- No API keys, access tokens, or account setup
-
-## Connect to your PC
-
-1. Install and start Ollama on your PC.
-2. Install a model, for example:
-
-   ```bash
-   ollama pull llama3.2:3b
-   ```
-
-3. Start the FreeCode API service from the [FreeCode API repository](https://github.com/DrTechies/FreeCode-api):
-
-   ```bash
-   cp .env.example .env
-   python3 server.py
-   ```
-
-4. In another terminal, start Cloudflare Tunnel and forward it to the API's local port:
+1. On the PC that hosts the model, start Ollama and install a model (for example `ollama pull llama3.2:3b`).
+2. Start the [FreeCode API service](https://github.com/DrTechies/FreeCode-api) on that PC. It listens on `127.0.0.1:8080`.
+3. In another terminal, expose that local API port using Cloudflare Tunnel:
 
    ```bash
    cloudflared tunnel --url http://127.0.0.1:8080
    ```
 
-5. Copy the HTTPS address printed by cloudflared.
-6. In Android, open `CFG`, paste that address into `SERVER URL`, then tap `TEST` and `SAVE`.
+4. Copy the current public HTTPS address printed by Cloudflare.
+5. In FreeCode Android, open `CFG`, paste the address into `SERVER URL`, then tap `TEST` and `SAVE`.
 
-No API key or access token is required. The API service sends requests to Ollama on the same PC.
+That's it. Android sends chat requests to `/api/chat`, the API forwards them to Ollama on the PC, and no API keys, access tokens, provider credentials, or sign-in are involved. Use the same public address in desktop clients.
 
-## Optional local bridge
+The address may change when the tunnel is restarted; update the SERVER URL if it changes.
 
-If you prefer the separate Android bridge, run:
+## Features
 
-```bash
-python3 Repo/Android/server/freecode_bridge.py
-```
+- Terminal-first layout with tap-operated controls
+- Server URL setting and connection test
+- Android document picker for images, text, and source files
+- Speech-to-text and spoken assistant replies
+- Conversation history sent to the configured backend
+- No credential fields or account setup
 
-Then start a Cloudflare Tunnel forwarding to port `8765` and enter the generated HTTPS address in Android settings. The bridge also has no authentication.
+## Security
 
-## Security note
-
-Both endpoints are unauthenticated. Anyone with the public address can send prompts and use your PC's CPU/GPU resources. Keep the address private, stop the tunnel when you are not using it, and never expose Ollama's port `11434` directly.
+The API is unauthenticated by design. Anyone who knows the public address can submit prompts and use your PC's CPU/GPU resources. Keep the address private, stop the tunnel when it is not needed, and never expose Ollama's port `11434` directly.
 
 ## Build and install
 
