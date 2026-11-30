@@ -6,22 +6,35 @@ library and can be built offline.
 ## Agent backend
 
 Chat is connected to an Ollama-compatible API. By default FreeCode sends
-requests to `http://127.0.0.1:11434/api/chat` using the Ollama model
-`hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M`. This is the default model.
-The model is Qwen3 Instruct-2507, a non-thinking variant: it does not emit
-`<think>` blocks. FreeCode asks for concise user-facing approach summaries on
-complex tasks rather than exposing private step-by-step reasoning.
+requests to `http://127.0.0.1:11434/api/chat` using the Ollama model `llama3.2:3b` by default. The model picker includes:
+
+| FreeCode label | Ollama model ID |
+| --- | --- |
+| Opus 4.6 | `llama3.2:3b` |
+| Opus 5 | `qwen3:4b-q8_0` |
+| Sonnet 5.5 | `qwen3:8b` |
+
+The header and model picker show the actual Ollama ID alongside the friendly
+label. FreeCode asks for concise user-facing approach summaries on complex
+tasks rather than exposing private step-by-step reasoning.
 
 Configure a different Ollama-compatible endpoint or model with:
 
 ```sh
 export FREECODE_OLLAMA_URL="http://127.0.0.1:11434"
-export FREECODE_OLLAMA_MODEL="hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M"
+export FREECODE_OLLAMA_MODEL="llama3.2:3b"
 ```
 
-For a Cloudflare tunnel, set `FREECODE_OLLAMA_URL` to the current tunnel
-base URL. Keep in mind that a public quick tunnel exposes the Ollama API
-while it is running.
+For the currently running Cloudflare Quick Tunnel, configure the endpoint
+with:
+
+```sh
+export FREECODE_OLLAMA_URL="https://offices-say-celebs-vampire.trycloudflare.com"
+```
+
+This is a temporary URL and will change when the Quick Tunnel restarts. A
+public Quick Tunnel exposes the Ollama API to anyone who has the URL; only use
+it on a trusted network/session and stop the tunnel when finished.
 
 ## What's real vs. stubbed
 
@@ -45,8 +58,8 @@ Run FreeCode against a model installed on the local Ollama server:
 
 ```bash
 ollama serve
-ollama pull hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M
-freecode -l hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M
+ollama pull llama3.2:3b
+freecode -l llama3.2:3b
 ```
 
 `freecode -l <model>` requires the Ollama CLI and a running local Ollama server at `127.0.0.1:11434`. It verifies that the requested model is already installed, forces FreeCode to use the local endpoint and selected model, and then opens the normal FreeCode TUI. If the model is missing, pull it with `ollama pull <model>`. This mode does not use a configured remote FreeCode/Ollama endpoint.
