@@ -12,7 +12,8 @@ import (
  "time"
 )
 
-const defaultAgentModel="llama3.2:3b"\nconst defaultRemoteEndpoint="${url}"
+const defaultAgentModel = "llama3.2:3b"
+const defaultRemoteEndpoint = "https://spoke-quarterly-random-cet.trycloudflare.com"
 type ollamaMessage struct { Role string `json:"role"`; Content string `json:"content"`; ToolCalls []ollamaToolCall `json:"tool_calls,omitempty"`; ToolName string `json:"tool_name,omitempty"` }
 type ollamaChatRequest struct { Model string `json:"model"`; Messages []ollamaMessage `json:"messages"`; Stream bool `json:"stream"`; Tools []ollamaTool `json:"tools,omitempty"` }
 type ollamaChatResponse struct { Message ollamaMessage `json:"message"`; Error string `json:"error"` }
