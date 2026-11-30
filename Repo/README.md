@@ -2,9 +2,9 @@
 
 FreeCode is a terminal coding assistant written in Go. Its terminal interface and core CLI build with the Go standard library.
 
-## Model connection
+## Connect to your local model
 
-FreeCode uses local Ollama by default. Start Ollama, install a model, then launch FreeCode:
+The default endpoint is local Ollama:
 
 ```bash
 ollama serve
@@ -12,43 +12,35 @@ ollama pull llama3.2:3b
 freecode
 ```
 
-The default endpoint is `http://127.0.0.1:11434/api/chat`. FreeCode does not start a web server on port 8080, and it does not depend on a Cloudflare tunnel for local use.
+To connect the desktop app to your PC's FreeCode API through Cloudflare Tunnel, set the server address when launching the app.
 
-To use the separate FreeCode API service instead, configure its HTTPS tunnel URL and a FreeCode API key:
+Linux / macOS:
 
 ```bash
-export FREECODE_OLLAMA_URL="https://spoke-quarterly-random-cet.trycloudflare.com"
-export FREECODE_API_TOKEN="fc_your_generated_key"
+export FREECODE_OLLAMA_URL="https://your-public-https-address"
 freecode
 ```
 
-PowerShell:
+Windows PowerShell:
 
 ```powershell
-$env:FREECODE_OLLAMA_URL = "https://spoke-quarterly-random-cet.trycloudflare.com"
-$env:FREECODE_API_TOKEN = "fc_your_generated_key"
-freecode
+$env:FREECODE_OLLAMA_URL = "https://your-public-https-address"
+freecode.exe
 ```
 
-The Go client sends the token as an Authorization bearer header. The provider credential stays on the API server and must never be copied into a client or committed to Git.
-
-See [FreeCode API](https://github.com/DrTechies/FreeCode-api) for API server setup and the second tunnel (port 8080).
+No API key, bearer token, account, or provider credential is used. The API service forwards requests to Ollama on the PC that runs the service.
 
 ## Local PC bridge for Android
 
-If you want Android to use your computer's local Ollama model instead of the FreeCode API provider, start the authenticated bridge:
+The Android companion can also use the optional local Ollama bridge:
 
 ```bash
 python3 Repo/Android/server/freecode_bridge.py
 ```
 
-Then, in another terminal:
+Then expose the bridge's local port through Cloudflare Tunnel and enter its generated public HTTPS address in Android settings. There is no access-token field.
 
-```bash
-cloudflared tunnel --url http://127.0.0.1:8765
-```
-
-This local bridge is separate from the FreeCode API service on port 8080. The bridge prints its own access token.
+**Security:** the no-auth API and bridge allow anyone with their public address to submit prompts and use your PC's compute. Keep the address private and stop the tunnel when you are finished. Do not expose Ollama's own port directly.
 
 ## What's implemented
 
@@ -56,7 +48,7 @@ This local bridge is separate from the FreeCode API service on port 8080. The br
 - Agent requests with bounded tool execution and permission prompts
 - File read/write, search, directory listing, Git inspection, and shell tools
 - Microphone recording and text-to-speech sidecar support
-- Local Ollama mode and authenticated remote API mode
+- Local Ollama mode and remote no-auth tunnel mode
 
 ## Build
 
@@ -65,4 +57,4 @@ go test ./...
 go build -trimpath -o freecode .
 ```
 
-The desktop workflow publishes Windows, Linux, and macOS builds, including supported ARM64 variants. The Android companion is built by its own workflow; see [Android README](Android/README.md).
+GitHub Actions builds Linux, Windows, and macOS binaries, including supported ARM64 variants, and packages the browser extension. Android is built by its own workflow. See [Android README](Android/README.md).
