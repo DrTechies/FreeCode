@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FreeCode Companion",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Quick install commands and status for Freecode, the claude-code-themed terminal agent shell.",
   "action": {
     "default_popup": "popup.html",
