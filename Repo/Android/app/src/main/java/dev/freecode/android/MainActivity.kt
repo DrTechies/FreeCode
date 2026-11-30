@@ -71,19 +71,9 @@ private data class Attachment(val name: String, val mime: String, val encoded: S
 @Composable
 private fun FreeCodeMobile() {
     val context = LocalContext.current
-    val prefs = remember {
-        val masterKey = androidx.security.crypto.MasterKey.Builder(context)
-            .setKeyScheme(androidx.security.crypto.MasterKey.KeyScheme.AES256_GCM).build()
-        androidx.security.crypto.EncryptedSharedPreferences.create(
-            context, "freecode_secure", masterKey,
-            androidx.security.crypto.EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-        )
-    }
-    var server by remember { mutableStateOf(prefs.getString("server", "https://spoke-quarterly-random-cet.trycloudflare.com") ?: "https://spoke-quarterly-random-cet.trycloudflare.com") }
-    var token by remember { mutableStateOf(prefs.getString("token", "") ?: "") }
+    val prefs = remember { context.getSharedPreferences("freecode_settings", Context.MODE_PRIVATE) }
+    var server by remember { mutableStateOf(prefs.getString("server", "") ?: "") }
     var settingsServer by remember { mutableStateOf(server) }
-    var settingsToken by remember { mutableStateOf(token) }
     var showSettings by remember { mutableStateOf(false) }
     var showCommands by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
@@ -134,11 +124,10 @@ private fun FreeCodeMobile() {
     fun sendPrompt(value: String) {
         val prompt = value.trim()
         if (prompt.isBlank() || busy) return
-        if (server.isBlank() || token.isBlank()) {
+        if (server.isBlank()) {
             showSettings = true
             settingsServer = server
-            settingsToken = token
-            status = "configure endpoint and access token"
+            status = "configure server address"
             return
         }
         val file = attachment
@@ -160,13 +149,11 @@ private fun FreeCodeMobile() {
                 history.put(user)
                 val payload = JSONObject().put("model", "freecode").put("stream", false).put("messages", history)
                 val request = Request.Builder().url(server.trimEnd('/') + "/api/chat")
-                    .header("Authorization", "Bearer " + token.trim())
                     .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
                 client.newCall(request).execute().use { response ->
                     val raw = response.body?.string().orEmpty()
                     if (!response.isSuccessful) {
                         val reason = when (response.code) {
-                            401 -> "access token rejected; copy the token from your backend terminal"
                             502, 503, 504 -> "backend cannot reach its local model service; check Ollama and the tunnel"
                             else -> "server returned HTTP ${response.code}"
                         }
@@ -206,8 +193,8 @@ private fun FreeCodeMobile() {
                 Text("FREECODE", color = Accent, fontSize = 17.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
                 Text("  //  ANDROID CLIENT", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                 Spacer(Modifier.weight(1f))
-                Text("API / LOCAL BRIDGE", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
-                TuiButton("CFG", "Settings") { settingsServer = server; settingsToken = token; showSettings = true }
+                Text("LOCAL MODEL API", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                TuiButton("CFG", "Settings") { settingsServer = server; showSettings = true }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("┌─ session / default", color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
@@ -215,31 +202,28 @@ private fun FreeCodeMobile() {
                 Text("[ ${status.uppercase()} ]", color = when { status == "connected" -> Success; busy -> Accent; status == "offline" -> Error; else -> Muted }, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
             }
             if (showSettings) {
-                TuiPanel("connection", "FreeCode API tunnel or local PC bridge") {
-                    TerminalField("SERVER URL", settingsServer, { settingsServer = it }, "https://spoke-quarterly-random-cet.trycloudflare.com")
-                    TerminalField("ACCESS TOKEN", settingsToken, { settingsToken = it }, "paste API key or local bridge token", secret = true)
+                TuiPanel("connection", "Connect to your PC") {
+                    TerminalField("SERVER URL", settingsServer, { settingsServer = it }, "Paste your public HTTPS address")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TuiButton("SAVE", "Save connection") {
                             server = settingsServer.trim().trimEnd('/')
-                            token = settingsToken.trim()
-                            prefs.edit().putString("server", server).putString("token", token).apply()
+                            prefs.edit().putString("server", server).remove("token").apply()
                             showSettings = false
-                            status = if (server.isNotBlank() && token.isNotBlank()) "configured" else "setup required"
+                            status = if (server.isNotBlank()) "configured" else "setup required"
                         }
                         TuiButton("TEST", "Test connection") {
                             server = settingsServer.trim().trimEnd('/')
-                            token = settingsToken.trim()
+                            prefs.edit().putString("server", server).remove("token").apply()
                             scope.launch(Dispatchers.IO) {
                                 try {
-                                    val req = Request.Builder().url(server.trimEnd('/') + "/health").header("Authorization", "Bearer " + token).get().build()
+                                    val req = Request.Builder().url(server.trimEnd('/') + "/health").get().build()
                                     client.newCall(req).execute().use { res -> withContext(Dispatchers.Main) { status = if (res.isSuccessful) "connected" else "HTTP ${res.code}" } }
                                 } catch (_: Exception) { withContext(Dispatchers.Main) { status = "offline" } }
                             }
                         }
                     }
-                    Text("MODEL EXECUTION: The configured API provider or your local PC handles inference. Prompts and attachments are sent to the SERVER URL you configure. Keep your API key private. No AI model is downloaded or run on this phone. Speech-to-text may use your Android speech service.", color = Muted, fontSize = 10.sp)
+                    Text("MODEL EXECUTION: Your PC runs the model locally. Prompts and attachments are sent to the server address you configure. No API key or access token is used, and no model is downloaded to this phone.", color = Muted, fontSize = 10.sp)
                 }
-            }
             if (showCommands) {
                 TuiPanel("quick commands", "tap to insert") {
                     listOf("/help", "Explain this code", "Find and fix the bug", "Write tests for this project", "Summarize this repository").forEach { command ->
