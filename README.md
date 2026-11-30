@@ -34,20 +34,35 @@ freecode
 ```
 The installer offers to clean up only the Git Bash and Go components it installed itself.
 
+### Prebuilt desktop downloads
+
+The rolling [desktop release](https://github.com/DrTechies/FreeCode/releases/tag/desktop-latest) includes:
+- Linux: [x86-64](https://github.com/DrTechies/FreeCode/releases/download/desktop-latest/freecode-linux-amd64) and [ARM64](https://github.com/DrTechies/FreeCode/releases/download/desktop-latest/freecode-linux-arm64)
+- macOS: [Intel](https://github.com/DrTechies/FreeCode/releases/download/desktop-latest/freecode-darwin-amd64) and [Apple Silicon](https://github.com/DrTechies/FreeCode/releases/download/desktop-latest/freecode-darwin-arm64)
+- Windows: [x64 executable](https://github.com/DrTechies/FreeCode/releases/download/desktop-latest/freecode-windows-amd64.exe)
+
+Checksums are included as `SHA256SUMS`.
+
 ## Install for Android
 Click the Android button above to download the newest published Android APK directly. The workflow publishes a signed release when the four Android signing secrets are configured; until then it publishes a debug APK. Android may show sideloading or Play Protect warnings for externally distributed APKs. See `Repo/Android/README.md` for backend setup, voice, attachment, and signing instructions.
-- Touch-first Jetpack Compose starter.
-- Collapsible Dashboard and Sessions panels.
-- Dark FreeCode palette with crimson accent.
-- Chat interface and configurable compatible server.
-- Android tool execution is disabled by design in this client.
-- Microphone, voice-call, and attachment controls are not yet implemented.
-- The Android client uses an authenticated local Ollama bridge; the two-terminal setup is documented in `Repo/Android/README.md`.
+- Native Jetpack Compose terminal-style client with chat, settings, attachments, speech-to-text and spoken replies.
+- Connects to the FreeCode API service (port 8080) or the local Ollama bridge (port 8765).
+- Does not execute shell commands on the host PC.
+- Voice mode is push-to-talk plus spoken replies, not a telephone or VoIP call.
+- See `Repo/Android/README.md` for both connection setups.
 
 See [`Repo/Android/README.md`](Repo/Android/README.md) for build instructions and status.
 
 ## Install as extension
-See [`Readme/EXTENSION.md`](Readme/EXTENSION.md) — loads a small companion popup (copyable install commands) via Chrome's "Load unpacked" dev mode. It doesn't run freecode itself; freecode is a terminal app.
+See [`Readme/EXTENSION.md`](Readme/EXTENSION.md) — the companion popup copies platform install commands. You can also download the packaged [Chrome / Edge extension](https://github.com/DrTechies/FreeCode/releases/download/desktop-latest/FreeCode-Chrome-Extension.zip). It does not run FreeCode itself; FreeCode is a terminal app.
+
+---
+
+## FreeCode API service
+
+The separate [FreeCode API repository](https://github.com/DrTechies/FreeCode-api) contains the light API landing page, API-key service, and provider proxy. It uses a second tunnel on port 8080; the Android local Ollama bridge remains on port 8765. The provider key belongs only in the API server environment.
+
+See the [FreeCode API setup](https://github.com/DrTechies/FreeCode-api#readme).
 
 ---
 
