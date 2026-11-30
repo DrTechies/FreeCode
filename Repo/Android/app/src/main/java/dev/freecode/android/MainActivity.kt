@@ -80,7 +80,7 @@ private fun FreeCodeMobile() {
             androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
     }
-    var server by remember { mutableStateOf(prefs.getString("server", "") ?: "") }
+    var server by remember { mutableStateOf(prefs.getString("server", "https://spoke-quarterly-random-cet.trycloudflare.com") ?: "https://spoke-quarterly-random-cet.trycloudflare.com") }
     var token by remember { mutableStateOf(prefs.getString("token", "") ?: "") }
     var settingsServer by remember { mutableStateOf(server) }
     var settingsToken by remember { mutableStateOf(token) }
@@ -216,7 +216,7 @@ private fun FreeCodeMobile() {
             }
             if (showSettings) {
                 TuiPanel("connection", "FreeCode API tunnel or local PC bridge") {
-                    TerminalField("SERVER URL", settingsServer, { settingsServer = it }, "https://your-tunnel.example")
+                    TerminalField("SERVER URL", settingsServer, { settingsServer = it }, "https://spoke-quarterly-random-cet.trycloudflare.com")
                     TerminalField("ACCESS TOKEN", settingsToken, { settingsToken = it }, "paste API key or local bridge token", secret = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TuiButton("SAVE", "Save connection") {
