@@ -14,9 +14,9 @@ requests to `http://127.0.0.1:11434/api/chat` using the Ollama model `llama3.2:3
 | Opus 5 | `qwen3:4b-q8_0` |
 | Sonnet 5.5 | `qwen3:8b` |
 
-The header and model picker show the actual Ollama ID alongside the friendly
-label. FreeCode asks for concise user-facing approach summaries on complex
-tasks rather than exposing private step-by-step reasoning.
+The header and model picker show only the friendly model labels. FreeCode asks
+for concise user-facing approach summaries on complex tasks rather than exposing
+private step-by-step reasoning.
 
 Configure a different Ollama-compatible endpoint or model with:
 
