@@ -1,36 +1,22 @@
 # FreeCode Android
 
-Native Android companion for FreeCode. The mobile interface is a terminal-shaped command surface with chat, attachments, voice input, and spoken replies.
+Native Android companion for FreeCode. Install the APK and open it: the server address is already built in. No account, API key, token, environment variable, or server URL setup is required.
 
-## Connect through the same tunnel as desktop
+The app connects to the shared FreeCode API endpoint embedded in the release. The API forwards requests to the Ollama model running on the host PC.
 
-1. On the PC that hosts the model, start Ollama and install a model (for example `ollama pull llama3.2:3b`).
-2. Start the [FreeCode API service](https://github.com/DrTechies/FreeCode-api) on that PC. It listens on `127.0.0.1:8080`.
-3. In another terminal, expose that local API port using Cloudflare Tunnel:
+## Important
 
-   ```bash
-   cloudflared tunnel --url http://127.0.0.1:8080
-   ```
+The bundled address is a Cloudflare Quick Tunnel URL and can change when the host restarts its tunnel. If it changes, a new client build with the updated address must be published; users should not need to enter it manually.
 
-4. Copy the current public HTTPS address printed by Cloudflare.
-5. In FreeCode Android, open `CFG`, paste the address into `SERVER URL`, then tap `TEST` and `SAVE`.
-
-That's it. Android sends chat requests to `/api/chat`, the API forwards them to Ollama on the PC, and no API keys, access tokens, provider credentials, or sign-in are involved. Use the same public address in desktop clients.
-
-The address may change when the tunnel is restarted; update the SERVER URL if it changes.
+The API is unauthenticated. Anyone who knows the public address can submit prompts and use the host PC's CPU/GPU resources. Keep it private, stop the tunnel when not needed, and never expose Ollama port 11434 directly.
 
 ## Features
 
-- Terminal-first layout with tap-operated controls
-- Server URL setting and connection test
+- Terminal-first chat interface
+- Preconfigured shared server endpoint
 - Android document picker for images, text, and source files
 - Speech-to-text and spoken assistant replies
-- Conversation history sent to the configured backend
 - No credential fields or account setup
-
-## Security
-
-The API is unauthenticated by design. Anyone who knows the public address can submit prompts and use your PC's CPU/GPU resources. Keep the address private, stop the tunnel when it is not needed, and never expose Ollama's port `11434` directly.
 
 ## Build and install
 
