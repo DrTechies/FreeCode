@@ -1,87 +1,68 @@
 # FreeCode Go
 
-A terminal coding-assistant UI written in Go. The TUI uses the Go standard
-library and can be built offline.
+FreeCode is a terminal coding assistant written in Go. Its terminal interface and core CLI build with the Go standard library.
 
-## Agent backend
+## Model connection
 
-Chat is connected to an Ollama-compatible API. By default FreeCode sends requests to the configured remote server below, using `llama3.2:3b`. The model picker includes:
-
-| FreeCode label | Ollama model ID |
-| --- | --- |
-| Opus 4.6 | `llama3.2:3b` |
-| Opus 5 | `qwen3:4b-q8_0` |
-| Sonnet 5.5 | `qwen3:8b` |
-
-The header and model picker show only the friendly model labels. FreeCode asks
-for concise user-facing approach summaries on complex tasks rather than exposing
-private step-by-step reasoning.
-
-The default endpoint is the supplied Cloudflare Quick Tunnel:
-`https://tigers-neon-spouse-sunrise.trycloudflare.com`
-
-Override it and the model if needed:
-
-```sh
-export FREECODE_OLLAMA_URL="https://tigers-neon-spouse-sunrise.trycloudflare.com"
-export FREECODE_OLLAMA_MODEL="llama3.2:3b"
-```
-
-Quick Tunnel URLs are temporary, and this endpoint may be publicly accessible without authentication. Do not send sensitive data; verify endpoint ownership and stop the tunnel when unused. For local Ollama, set `FREECODE_OLLAMA_URL=http://127.0.0.1:11434`.
-
-## What's real vs. stubbed
-
-The TUI features are implemented: sessions, projects, permissions, model and
-effort picker, the plus menu, microphone recording, and text-to-speech.
-
-The conversational agent is connected to Ollama-compatible chat. It sends recent
-chat history and prompt documents in `agent/prompts/`, then displays the model's response.
-
-**Tool execution status:** tool schemas are currently reference/experimental and may not be available in the current build. Verify functionality before relying on tools to modify files or run commands.
-
-## Local Ollama mode
-
-Run FreeCode against a model installed on the local Ollama server:
+FreeCode uses local Ollama by default. Start Ollama, install a model, then launch FreeCode:
 
 ```bash
 ollama serve
 ollama pull llama3.2:3b
-freecode -l llama3.2:3b
+freecode
 ```
 
-`freecode -l <model>` requires Ollama CLI and a running local server at `127.0.0.1:11434`. It verifies the model is installed and forces the local endpoint.
+The default endpoint is `http://127.0.0.1:11434/api/chat`. FreeCode does not start a web server on port 8080, and it does not depend on a Cloudflare tunnel for local use.
 
-## Updating FreeCode
+To use the separate FreeCode API service instead, configure its HTTPS tunnel URL and a FreeCode API key:
 
 ```bash
-freecode pull
-freecode upgrade
-freecode upgrade --confirm
+export FREECODE_OLLAMA_URL="https://YOUR-TUNNEL.trycloudflare.com"
+export FREECODE_API_TOKEN="fc_your_generated_key"
+freecode
 ```
 
-The CLI upgrade commands refresh source and rebuild the installed executable; they update only the local installation.
+PowerShell:
 
-## Build and run
-
-```sh
-go build -o freecode .
-./freecode
+```powershell
+$env:FREECODE_OLLAMA_URL = "https://YOUR-TUNNEL.trycloudflare.com"
+$env:FREECODE_API_TOKEN = "fc_your_generated_key"
+freecode
 ```
 
-No third-party Go modules are required.
+The Go client sends the token as an Authorization bearer header. The provider credential stays on the API server and must never be copied into a client or committed to Git.
 
-## Remote Ollama
+See [FreeCode API](https://github.com/DrTechies/FreeCode-api) for API server setup and the second tunnel (port 8080).
 
-```sh
-export FREECODE_OLLAMA_URL="https://tigers-neon-spouse-sunrise.trycloudflare.com"
+## Local PC bridge for Android
+
+If you want Android to use your computer's local Ollama model instead of the FreeCode API provider, start the authenticated bridge:
+
+```bash
+python3 Repo/Android/server/freecode_bridge.py
 ```
 
-The endpoint accepts a tunnel base URL (without `/api`). `FREECODE_REMOTE_URL` remains a fallback. Quick Tunnel links are temporary and can expose the API to anyone with the link.
+Then, in another terminal:
 
-## Windows installation
+```bash
+cloudflared tunnel --url http://127.0.0.1:8765
+```
 
-Run `install.cmd` (or `install.ps1`) from this directory, or use the root README's bootstrap. The installer downloads source and the official Go compiler, verifies the Go archive SHA-256, installs Git for Windows/Git Bash if needed, builds `freecode.exe`, and adds the install directory to the user's PATH. It does not use winget or require WSL.
+This local bridge is separate from the FreeCode API service on port 8080. The bridge prints its own access token.
 
-## Android
+## What's implemented
 
-See [Android companion](Android/README.md). This is a native touch-first starter source, not a published APK yet.
+- Terminal sessions, projects, permissions, model and effort selection
+- Agent requests with bounded tool execution and permission prompts
+- File read/write, search, directory listing, Git inspection, and shell tools
+- Microphone recording and text-to-speech sidecar support
+- Local Ollama mode and authenticated remote API mode
+
+## Build
+
+```bash
+go test ./...
+go build -trimpath -o freecode .
+```
+
+The desktop workflow publishes Windows, Linux, and macOS builds, including supported ARM64 variants. The Android companion is built by its own workflow; see [Android README](Android/README.md).
