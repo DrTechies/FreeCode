@@ -8,7 +8,7 @@
   <a href="Readme/EXTENSION.md"><img src="Readme/Assets/Buttons/btn-extension.png" width="160" alt="Install as extension"></a>
 </p>
 
-A claude-code-themed, OpenCode-styled terminal agent shell for Omarchy. Full UI, sessions, projects, permissions, model/effort picker, voice (mic + TTS) — the agent backend itself is a stub for now and always answers `404 AGENT NOT FOUND`.
+A Claude Code-themed, OpenCode-styled terminal agent shell for Omarchy. Includes sessions, projects, permissions, model/effort selection, and an Ollama-compatible agent backend.
 
 > ⚠ Read [`Readme/WARNING.md`](Readme/WARNING.md) before running an installer — it covers what `sudo` is used for.
 
