@@ -9,6 +9,7 @@
   button { display:block; width:100%; margin-bottom:8px; background:#26243a; color:#ebe9f2; border:1px solid #46425c; border-radius:8px; padding:8px; font-family: monospace; cursor:pointer; text-align:left; }
   button:hover { background:#302d42; }
   .ok { color:#78d296; font-size:11px; height:14px; }
+  .android { display:block; color:#e9a27e; border:1px solid #46425c; border-radius:8px; padding:8px; text-align:center; text-decoration:none; font-size:12px; margin-top:2px; }
 </style>
 </head>
 <body>
@@ -16,6 +17,7 @@
   <button data-cmd="curl -fsSL https://raw.githubusercontent.com/DrTechies/FreeCode/main/Repo/mainb/install.sh | bash">Copy install (Linux)</button>
   <button data-cmd="curl -fsSL https://raw.githubusercontent.com/DrTechies/FreeCode/main/Repo/mainb/installm.sh | bash">Copy install (macOS)</button>
   <button data-cmd="curl.exe -fsSL https://raw.githubusercontent.com/DrTechies/FreeCode/main/Repo/mainb/installw.bat -o installw.bat && installw.bat">Copy install (Windows CMD)</button>
+  <a class="android" href="https://github.com/DrTechies/FreeCode/releases/tag/android-latest" target="_blank" rel="noopener">Get Android APK</a>
   <div class="ok" id="ok"></div>
   <script src="popup.js"></script>
 </body>
