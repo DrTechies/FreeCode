@@ -1,23 +1,20 @@
 #!/usr/bin/env python3
-"""Authenticated local Ollama bridge for the FreeCode Android client.
+"""Unauthenticated local Ollama bridge for the FreeCode Android client.
 
 Run this beside Ollama, then expose port 8765 with a Cloudflare Quick Tunnel.
-The tunnel URL and bearer token are entered in FreeCode > CFG.
+The public HTTPS address is entered in FreeCode > CFG.
 """
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
-import hmac
 import json
 import os
-import secrets
 import sys
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("FREECODE_PORT", "8765"))
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "")
-TOKEN = os.environ.get("FREECODE_API_TOKEN") or secrets.token_urlsafe(32)
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "FreeCodeBridge/1.0"
@@ -32,16 +29,9 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def authorized(self):
-        supplied = self.headers.get("Authorization", "")
-        expected = "Bearer " + TOKEN
-        return hmac.compare_digest(supplied.encode(), expected.encode())
-
     def do_GET(self):
         if self.path != "/health":
             return self.send_json(404, {"error": "not found"})
-        if not self.authorized():
-            return self.send_json(401, {"error": "unauthorized"})
         try:
             req = Request(OLLAMA_URL + "/api/tags", headers={"Accept": "application/json"})
             with urlopen(req, timeout=5) as response:
@@ -110,12 +100,9 @@ if __name__ == "__main__":
     print("  Endpoint : http://127.0.0.1:%s" % PORT)
     print("  Ollama   : %s" % OLLAMA_URL)
     print("  Model    : %s" % (OLLAMA_MODEL or "(set OLLAMA_MODEL)"))
-    print("  TOKEN    : %s" % TOKEN)
     print("\n  Keep this terminal open. In a SECOND terminal run:")
     print("  cloudflared tunnel --url http://127.0.0.1:%s" % PORT)
     print("  Copy the https://...trycloudflare.com URL into FreeCode > CFG.")
-    print("  Paste the token above into ACCESS TOKEN.")
-    print("  The token protects the public tunnel. Do not share it.\n")
     try:
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
     except KeyboardInterrupt:
