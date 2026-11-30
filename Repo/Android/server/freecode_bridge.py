@@ -84,7 +84,27 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             self.send_json(400, {"error": "Invalid request", "detail": str(exc)})
 
+def discover_model():
+    global OLLAMA_MODEL
+    if OLLAMA_MODEL:
+        return
+    req = Request(OLLAMA_URL + "/api/tags", headers={"Accept": "application/json"})
+    with urlopen(req, timeout=5) as response:
+        data = json.loads(response.read())
+    models = data.get("models", [])
+    if not models:
+        raise RuntimeError("No Ollama models are installed. Install one with ollama pull.")
+    OLLAMA_MODEL = models[0].get("name") or models[0].get("model") or ""
+    if not OLLAMA_MODEL:
+        raise RuntimeError("Could not determine the installed Ollama model")
+
 if __name__ == "__main__":
+    try:
+        discover_model()
+    except Exception as exc:
+        print("[bridge] " + str(exc), file=sys.stderr)
+        print("[bridge] Start Ollama and install a model, then retry.", file=sys.stderr)
+        raise SystemExit(1)
     print("\n  FREECODE / LOCAL BRIDGE")
     print("  -----------------------")
     print("  Endpoint : http://127.0.0.1:%s" % PORT)
