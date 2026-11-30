@@ -1,0 +1,5 @@
+{
+  "name": "list_files",
+  "description": "List the files and folders directly inside a project directory. Use this to inspect the actual workspace instead of describing shell commands.",
+  "parameters": {"type":"object","properties":{"path":{"type":"string","description":"Project-relative directory path; default ."},"limit":{"type":"integer","description":"Maximum entries, default 150, capped at 500"}}}
+}
