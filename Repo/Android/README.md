@@ -32,7 +32,7 @@ Use this when you want FreeCode to call your configured API provider rather than
    ```
 
 4. Open the local API landing page at `http://127.0.0.1:8080` and generate a FreeCode API key.
-5. In Android, open `CFG`, set `SERVER URL` to the HTTPS Quick Tunnel URL, set `ACCESS TOKEN` to the generated `fc_...` key, tap `TEST`, then `SAVE`.
+5. In Android, open `CFG`, set `SERVER URL` to `https://spoke-quarterly-random-cet.trycloudflare.com`, set `ACCESS TOKEN` to the generated `fc_...` key, tap `TEST`, then `SAVE`.
 
 The API server stores only a hash of each FreeCode key. The private provider credential is read from `ALL_TOKEN` by the server process. A GitHub Actions secret is not automatically available to a server running on your PC; set the same environment variable in that local server process without committing it.
 
