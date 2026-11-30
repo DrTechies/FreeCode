@@ -19,7 +19,7 @@ type ollamaChatResponse struct { Message ollamaMessage `json:"message"`; Error s
 func ollamaEndpoint() string {
  base := strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_URL"))
  if base == "" { base = strings.TrimSpace(os.Getenv("FREECODE_REMOTE_URL")) }
- if base == "" { base = "https://spoke-quarterly-random-cet.trycloudflare.com" }
+ if base == "" { base = "http://127.0.0.1:11434" }
  base = strings.TrimRight(base, "/")
  if strings.HasSuffix(base, "/api") { return base + "/chat" }
  return base + "/api/chat"
