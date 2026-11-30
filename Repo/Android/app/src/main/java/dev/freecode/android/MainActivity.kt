@@ -1,6 +1,5 @@
 package dev.freecode.android
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -30,11 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,7 +71,15 @@ private data class Attachment(val name: String, val mime: String, val encoded: S
 @Composable
 private fun FreeCodeMobile() {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("freecode", Context.MODE_PRIVATE) }
+    val prefs = remember {
+        val masterKey = androidx.security.crypto.MasterKey.Builder(context)
+            .setKeyScheme(androidx.security.crypto.MasterKey.KeyScheme.AES256_GCM).build()
+        androidx.security.crypto.EncryptedSharedPreferences.create(
+            context, "freecode_secure", masterKey,
+            androidx.security.crypto.EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    }
     var server by remember { mutableStateOf(prefs.getString("server", "") ?: "") }
     var token by remember { mutableStateOf(prefs.getString("token", "") ?: "") }
     var settingsServer by remember { mutableStateOf(server) }
@@ -209,7 +217,7 @@ private fun FreeCodeMobile() {
             if (showSettings) {
                 TuiPanel("connection", "local bridge / secure token") {
                     TerminalField("SERVER URL", settingsServer, { settingsServer = it }, "https://your-tunnel.example")
-                    TerminalField("ACCESS TOKEN", settingsToken, { settingsToken = it }, "paste token from second terminal")
+                    TerminalField("ACCESS TOKEN", settingsToken, { settingsToken = it }, "paste token from second terminal", secret = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TuiButton("SAVE", "Save connection") {
                             server = settingsServer.trim().trimEnd('/')
@@ -292,12 +300,12 @@ private fun FreeCodeMobile() {
 }
 
 @Composable
-private fun TerminalField(label: String, value: String, onValue: (String) -> Unit, hint: String) {
+private fun TerminalField(label: String, value: String, onValue: (String) -> Unit, hint: String, secret: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("| $label", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
         Box(Modifier.fillMaxWidth().background(Void, RoundedCornerShape(3.dp)).padding(9.dp)) {
             if (value.isEmpty()) Text(hint, color = Muted, fontSize = 11.sp)
-            BasicTextField(value, onValue, modifier = Modifier.fillMaxWidth(), textStyle = TextStyle(color = Foreground, fontSize = 12.sp, fontFamily = FontFamily.Monospace))
+            BasicTextField(value, onValue, modifier = Modifier.fillMaxWidth(), textStyle = TextStyle(color = Foreground, fontSize = 12.sp, fontFamily = FontFamily.Monospace), visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None)
         }
     }
 }
