@@ -9,7 +9,9 @@ func (a *app) renderMain() string {
 		b.WriteString(at(0, y) + strings.Repeat(" ", a.w))
 	}
 
-	if a.model == "" {
+	// Migrate the stale model label persisted by older builds. Normal (non -l)
+	// startup should never show the old Sonnet placeholder.
+	if a.model == "" || strings.Contains(strings.ToLower(a.model), "sonnet") {
 		a.model = "Qwen3 4B Instruct 2507"
 	}
 	if a.effort == "" {
