@@ -102,7 +102,7 @@ if __name__ == "__main__":
     print("  Model    : %s" % (OLLAMA_MODEL or "(set OLLAMA_MODEL)"))
     print("\n  Keep this terminal open. In a SECOND terminal run:")
     print("  cloudflared tunnel --url http://127.0.0.1:%s" % PORT)
-    print("  Copy the https://...trycloudflare.com URL into FreeCode > CFG.")
+    print("  Copy the public HTTPS address shown by cloudflared into FreeCode > CFG.")
     try:
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
     except KeyboardInterrupt:
