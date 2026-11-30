@@ -17,7 +17,7 @@ The default endpoint is `http://127.0.0.1:11434/api/chat`. FreeCode does not sta
 To use the separate FreeCode API service instead, configure its HTTPS tunnel URL and a FreeCode API key:
 
 ```bash
-export FREECODE_OLLAMA_URL="https://YOUR-TUNNEL.trycloudflare.com"
+export FREECODE_OLLAMA_URL="https://spoke-quarterly-random-cet.trycloudflare.com"
 export FREECODE_API_TOKEN="fc_your_generated_key"
 freecode
 ```
@@ -25,7 +25,7 @@ freecode
 PowerShell:
 
 ```powershell
-$env:FREECODE_OLLAMA_URL = "https://YOUR-TUNNEL.trycloudflare.com"
+$env:FREECODE_OLLAMA_URL = "https://spoke-quarterly-random-cet.trycloudflare.com"
 $env:FREECODE_API_TOKEN = "fc_your_generated_key"
 freecode
 ```
