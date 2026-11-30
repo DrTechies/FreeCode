@@ -7,8 +7,10 @@ library and can be built offline.
 
 Chat is connected to an Ollama-compatible API. By default FreeCode sends
 requests to `http://127.0.0.1:11434/api/chat` using the Ollama model
-`qwen2.5:0.5b`. The UI displays the requested cosmetic model label
-**Sonnet 5**; it is not an Anthropic model and does not call Anthropic.
+`hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M`. This is the default model.
+The model is Qwen3 Instruct-2507, a non-thinking variant: it does not emit
+`<think>` blocks. FreeCode asks for concise user-facing approach summaries on
+complex tasks rather than exposing private step-by-step reasoning.
 
 Configure a different Ollama-compatible endpoint or model with:
 
@@ -43,8 +45,8 @@ Run FreeCode against a model installed on the local Ollama server:
 
 ```bash
 ollama serve
-ollama pull qwen2.5:0.5b
-freecode -l qwen2.5:0.5b
+ollama pull hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M
+freecode -l hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M
 ```
 
 `freecode -l <model>` requires the Ollama CLI and a running local Ollama server at `127.0.0.1:11434`. It verifies that the requested model is already installed, forces FreeCode to use the local endpoint and selected model, and then opens the normal FreeCode TUI. If the model is missing, pull it with `ollama pull <model>`. This mode does not use a configured remote FreeCode/Ollama endpoint.
