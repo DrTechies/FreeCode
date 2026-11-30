@@ -12,14 +12,14 @@ import (
  "time"
 )
 
-const defaultAgentModel="llama3.2:3b"
+const defaultAgentModel="llama3.2:3b"\nconst defaultRemoteEndpoint="${url}"
 type ollamaMessage struct { Role string `json:"role"`; Content string `json:"content"`; ToolCalls []ollamaToolCall `json:"tool_calls,omitempty"`; ToolName string `json:"tool_name,omitempty"` }
 type ollamaChatRequest struct { Model string `json:"model"`; Messages []ollamaMessage `json:"messages"`; Stream bool `json:"stream"`; Tools []ollamaTool `json:"tools,omitempty"` }
 type ollamaChatResponse struct { Message ollamaMessage `json:"message"`; Error string `json:"error"` }
 func ollamaEndpoint() string {
  base := strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_URL"))
  if base == "" { base = strings.TrimSpace(os.Getenv("FREECODE_REMOTE_URL")) }
- if base == "" { base = "http://127.0.0.1:11434" }
+ if base == "" { base = defaultRemoteEndpoint }
  base = strings.TrimRight(base, "/")
  if strings.HasSuffix(base, "/api") { return base + "/chat" }
  return base + "/api/chat"
