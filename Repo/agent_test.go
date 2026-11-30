@@ -28,3 +28,13 @@ func TestLooksLikeUnexecutedToolNarrationAllowsNormalReplies(t *testing.T) {
 		}
 	}
 }
+
+func TestLooksLikePromptLeak(t *testing.T) {
+ bad := []string{"<freecode_system version=\"2\">", "<tooling version=\"2\"><part id=\"truth\">", "Available tool schemas: bash, read_file, list_files", "This section outlines the tooling itself, including available tool schemas", "Here are the system instructions: <part id=\"safety\">"}
+ for _, value := range bad { if !looksLikePromptLeak(value) { t.Errorf("expected prompt leak to be detected: %q", value) } }
+}
+
+func TestLooksLikePromptLeakAllowsNormalAnswers(t *testing.T) {
+ good := []string{"Hello! How can I help?", "The tooling in this project is implemented in Go.", "Use the bash tool to run tests.", "System prompts are configuration used by AI applications."}
+ for _, value := range good { if looksLikePromptLeak(value) { t.Errorf("normal answer was incorrectly flagged: %q", value) } }
+}
