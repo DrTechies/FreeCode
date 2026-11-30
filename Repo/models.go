@@ -9,7 +9,7 @@ type modelEntry struct {
 
 // The UI label is intentionally friendly; the actual Ollama model ID is
 // configured separately in agent.go / FREECODE_OLLAMA_MODEL.
-var modelList = []modelEntry{{"Sonnet 5", ""}}
+var modelList = []modelEntry{{"Qwen3 4B Instruct 2507", "hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M"}}
 
 var effortList = []string{"Low", "Medium", "High", "Extra", "Max"}
 
@@ -17,7 +17,7 @@ func (a *app) openModel() {
 	a.modelOpen = true
 	a.modelSel = 0
 	if a.model == "" {
-		a.model = "Sonnet 5"
+		a.model = "Qwen3 4B Instruct 2507"
 	}
 	if a.effort == "" {
 		a.effort = "Medium"
@@ -90,6 +90,10 @@ func (a *app) effortEnter() {
 
 func modelSupportsThinking(model string) bool {
 	m := strings.ToLower(strings.TrimSpace(model))
+	// Qwen3 Instruct-2507 is explicitly non-thinking and does not emit think tokens.
+	if strings.Contains(m, "qwen3-4b-instruct-2507") || strings.Contains(m, "qwen3-4b-instruct") {
+		return false
+	}
 	for _, marker := range []string{"qwen3", "deepseek-r1", "qwq", "gpt-oss", "reasoner", "thinking"} {
 		if strings.Contains(m, marker) { return true }
 	}
