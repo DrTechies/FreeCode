@@ -4,7 +4,7 @@
   <a href="#install-for-linux"><img src="Readme/Assets/Buttons/btn-linux.png" width="160" alt="Install for Linux"></a>
   <a href="#install-for-macos"><img src="Readme/Assets/Buttons/btn-macos.png" width="160" alt="Install for macOS"></a>
   <a href="#install-for-windows"><img src="Readme/Assets/Buttons/btn-windows.png" width="160" alt="Install for Windows"></a>
-  <a href="Repo/Android/"><img src="Readme/Assets/Buttons/btn-android.svg" width="160" alt="Android source (APK not released yet)"></a>
+  <a href="https://github.com/DrTechies/FreeCode/releases/download/android-latest/app-debug.apk"><img src="Readme/Assets/Buttons/btn-android.svg" width="160" alt="Download and install FreeCode for Android"></a>
   <a href="Readme/EXTENSION.md"><img src="Readme/Assets/Buttons/btn-extension.png" width="160" alt="Install as extension"></a>
 </p>
 
@@ -35,7 +35,7 @@ freecode
 The installer offers to clean up only the Git Bash and Go components it installed itself.
 
 ## Install for Android
-The Android button currently opens the Android source and build instructions. A distributable APK is not yet published.
+Click the Android button above to download the latest APK directly. Open the downloaded APK on your Android device and approve installation if Android asks. The APK is rebuilt and republished automatically whenever Android source changes are pushed to `main`.
 - Touch-first Jetpack Compose starter.
 - Collapsible Dashboard and Sessions panels.
 - Dark FreeCode palette with crimson accent.
