@@ -28,6 +28,7 @@ func ollamaEndpoint() string {
 func agentSystemPrompt(a *app) string {
  var b strings.Builder
  b.WriteString("You are FreeCode, an agentic coding assistant inside a terminal UI. Be concise and practical. Use tools when needed, do not claim actions without tool results. Project directory: " + a.cwd + "\\n")
+ b.WriteString("IMPORTANT TOOL RULES: A tool call is an actual structured function call, never prose or a Markdown code block. If the user asks you to run a command or perform a project action, call the appropriate tool. Never claim execution or invent output. If no tool is needed, answer normally. After a tool call, use its returned result before reporting success.\\n")
  b.WriteString("For complex answers, include a brief, user-facing reasoning summary explaining the approach and key factors. Do not expose private chain-of-thought or hidden step-by-step internal reasoning.\\n")
  b.WriteString("Tool policy: ask before destructive actions; stay within the project unless user clearly requests otherwise. Do not run destructive commands without confirmation.\\n")
  for _, n := range []string{"system.xml", "training.xml", "examples.xml", "tooling.xml"} {
@@ -107,7 +108,23 @@ func (a *app) runAgent(){
   if resp.StatusCode<200||resp.StatusCode>=300{a.agentError(fmt.Sprintf("FreeCode backend HTTP %d: %s",resp.StatusCode,strings.TrimSpace(string(body))));return}
   if decodeErr!=nil{a.agentError("invalid Ollama response");return};if result.Error!=""{a.agentError("Ollama: "+result.Error);return}
   m:=result.Message;history=append(history,m)
-  if len(m.ToolCalls)==0 {answer:=strings.TrimSpace(m.Content);if answer==""{a.agentError("Ollama returned empty response");return};a.msgs=append(a.msgs,chatMsg{kind:mkAI,text:answer,ts:time.Now()});a.animateReply(answer);logTool("agent.contact","model="+model,"completed");a.touchSession();return}
+  if len(m.ToolCalls)==0 {
+   answer:=strings.TrimSpace(m.Content)
+   if answer=="" {a.agentError("Ollama returned empty response");return}
+   if looksLikeUnexecutedToolNarration(answer) {
+    if step < 2 {
+     history=append(history,ollamaMessage{Role:"user",Content:"Your previous message only described a tool call in plain text. That did NOT execute anything. Do not provide a shell snippet or fabricated output. If the requested action requires a tool, issue a real structured function call now. Otherwise answer the user normally."})
+     continue
+    }
+    a.agentError("The model repeatedly described a tool call instead of issuing one. No command was executed and no output was assumed. Try again or select a model with reliable tool-calling support.")
+    return
+   }
+   a.msgs=append(a.msgs,chatMsg{kind:mkAI,text:answer,ts:time.Now()})
+   a.animateReply(answer)
+   logTool("agent.contact","model="+model,"completed")
+   a.touchSession()
+   return
+  }
   for _,tc:=range m.ToolCalls{
    name:=tc.Function.Name;args:=tc.Function.Arguments
    if !toolAllowed(name){history=append(history,ollamaMessage{Role:"tool",ToolName:name,Content:"ERROR: tool is not permitted: "+name});continue}
@@ -150,4 +167,26 @@ func (a *app) animateUserPrompt(text string) {
  a.animatedText = text
  a.animationActive = false
  draw(a)
+}
+
+ 
+// looksLikeUnexecutedToolNarration catches common small-model failure modes:
+// describing a function call or presenting a shell snippet as if it ran.
+func looksLikeUnexecutedToolNarration(answer string) bool {
+	lower := strings.ToLower(answer)
+	markers := []string{
+		"you can call the function using",
+		"call the function using the",
+		"you can use the bash command",
+		"you can execute the command",
+		"to execute this command, use",
+	}
+	for _, marker := range markers {
+		if strings.Contains(lower, marker) {
+			return true
+		}
+	}
+	return strings.Contains(lower, "```bash") &&
+		(strings.Contains(lower, "output:") || strings.Contains(lower, "result:")) &&
+		(strings.Contains(lower, "you can call") || strings.Contains(lower, "you can run") || strings.Contains(lower, "execute the"))
 }
