@@ -1,0 +1,5 @@
+{
+  "name": "file_info",
+  "description": "Inspect metadata for a project-relative file or directory: type, size, modification time, and permissions.",
+  "parameters": {"type":"object","properties":{"path":{"type":"string","description":"Project-relative path"}},"required":["path"]}
+}
