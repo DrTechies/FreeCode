@@ -10,7 +10,7 @@ func (a *app) renderMain() string {
 	}
 
 	if a.model == "" {
-		a.model = "Sonnet 5"
+		a.model = "Qwen3 4B Instruct 2507"
 	}
 	if a.effort == "" {
 		a.effort = "Medium"
