@@ -86,9 +86,6 @@ func (a *app) runAgent(){
  for step:=0;step<8;step++{
   payload,err:=json.Marshal(ollamaChatRequest{Model:model,Messages:history,Stream:false,Tools:toolDefs()});if err!=nil{a.agentError("encode request: "+err.Error());return}
   req,err:=http.NewRequest(http.MethodPost,ollamaEndpoint(),bytes.NewReader(payload));if err!=nil{a.agentError(err.Error());return};req.Header.Set("Content-Type","application/json")
-  token := strings.TrimSpace(os.Getenv("FREECODE_API_TOKEN"))
-  if token == "" { token = strings.TrimSpace(os.Getenv("FREECODE_API_KEY")) }
-  if token != "" { req.Header.Set("Authorization", "Bearer " + token) }
   started:=time.Now()
   resp,err:=client.Do(req);if err!=nil{
    appendRequestLog(fmt.Sprintf("HTTP (connection failed)\nMODEL: %s\nURL: %s\nU: %s\nREQUEST JSON: %s\nERROR: %v\nDURATION: %s",model,ollamaEndpoint(),latestUserPrompt(history),string(payload),err, time.Since(started)))
