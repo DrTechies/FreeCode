@@ -12,7 +12,7 @@ func (a *app) renderMain() string {
 	// Migrate the stale model label persisted by older builds. Normal (non -l)
 	// startup should never show the old Sonnet placeholder.
 	if a.model == "" || strings.Contains(strings.ToLower(a.model), "sonnet") {
-		a.model = "Qwen3 4B Instruct 2507"
+		a.model = "Opus 4.6"
 	}
 	if a.effort == "" {
 		a.effort = "Medium"
@@ -24,7 +24,8 @@ func (a *app) renderMain() string {
 	b.WriteString(at(0, 0) + cb(colPanel) + pad("", a.w) + reset)
 	b.WriteString(at(1, 0) + cb(colPanel) + bold + cf(colAccent) + " freecode " + reset)
 	b.WriteString(at(12, 0) + cb(colPanel) + cf(colDim) + "│" + reset)
-	b.WriteString(at(14, 0) + cb(colPanel) + cf(colText) + a.model + reset + cb(colPanel) + cf(colDim) + " (" + a.effort + ")" + reset)
+	modelDisplay := a.model + " [" + modelTagForName(a.model) + "]"
+	b.WriteString(at(14, 0) + cb(colPanel) + cf(colText) + modelDisplay + reset + cb(colPanel) + cf(colDim) + " (" + a.effort + ")" + reset)
 	right := loc
 	b.WriteString(at(a.w-visLen(right)-2, 0) + cb(colPanel) + cf(colDim) + right + reset)
 
@@ -327,7 +328,7 @@ func (a *app) renderModelList() string {
 	b.WriteString(boxCard(x, y, w, h, "models"))
 	for i, m := range modelList {
 		if i >= h-2 { break }
-		row := m.name
+		row := m.name + "  —  " + m.tag
 		if m.name == a.model { row += "  ✓" }
 		b.WriteString(listRow(x+1, y+1+i, w-2, row, i == a.listSel))
 	}
