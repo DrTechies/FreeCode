@@ -7,9 +7,19 @@ type modelEntry struct {
 	tag  string
 }
 
-// The UI label is intentionally friendly; the actual Ollama model ID is
-// configured separately in agent.go / FREECODE_OLLAMA_MODEL.
-var modelList = []modelEntry{{"Qwen3 4B Instruct 2507", "hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M"}}
+// Friendly picker labels map directly to installed Ollama model IDs.
+var modelList = []modelEntry{
+	{"Opus 4.6", "llama3.2:3b"},
+	{"Opus 5", "qwen3:4b-q8_0"},
+	{"Sonnet 5.5", "qwen3:8b"},
+}
+
+func modelTagForName(name string) string {
+	for _, m := range modelList {
+		if m.name == name { return m.tag }
+	}
+	return defaultAgentModel
+}
 
 var effortList = []string{"Low", "Medium", "High", "Extra", "Max"}
 
@@ -17,7 +27,7 @@ func (a *app) openModel() {
 	a.modelOpen = true
 	a.modelSel = 0
 	if a.model == "" {
-		a.model = "Qwen3 4B Instruct 2507"
+		a.model = "Opus 4.6"
 	}
 	if a.effort == "" {
 		a.effort = "Medium"
@@ -29,9 +39,7 @@ func (a *app) modelMove(d int) {
 	if a.modelSel < 0 {
 		a.modelSel = 0
 	}
-	if a.modelSel > 1 {
-		a.modelSel = 1
-	}
+	if a.modelSel > 1 { a.modelSel = 1 }
 }
 
 func (a *app) modelEnter() {
@@ -39,9 +47,7 @@ func (a *app) modelEnter() {
 		a.effortOpen = true
 		efSel := 0
 		for i, e := range effortList {
-			if e == a.effort {
-				efSel = i
-			}
+			if e == a.effort { efSel = i }
 		}
 		a.effortSel = efSel
 		return
