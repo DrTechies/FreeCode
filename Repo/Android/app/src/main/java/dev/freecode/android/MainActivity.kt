@@ -212,12 +212,16 @@ private fun FreeCodeMobile() {
                         }
                         TuiButton("TEST", "Test connection") {
                             server = settingsServer.trim().trimEnd('/')
-                            prefs.edit().putString("server", server).apply()
-                            scope.launch(Dispatchers.IO) {
-                                try {
-                                    val req = Request.Builder().url(server.trimEnd('/') + "/health").get().build()
-                                    client.newCall(req).execute().use { res -> withContext(Dispatchers.Main) { status = if (res.isSuccessful) "connected" else "HTTP ${res.code}" } }
-                                } catch (_: Exception) { withContext(Dispatchers.Main) { status = "offline" } }
+                            if (server.isBlank()) {
+                                status = "enter server address"
+                            } else {
+                                prefs.edit().putString("server", server).apply()
+                                scope.launch(Dispatchers.IO) {
+                                    try {
+                                        val req = Request.Builder().url(server + "/health").get().build()
+                                        client.newCall(req).execute().use { res -> withContext(Dispatchers.Main) { status = if (res.isSuccessful) "connected" else "HTTP ${res.code}" } }
+                                    } catch (_: Exception) { withContext(Dispatchers.Main) { status = "offline" } }
+                                }
                             }
                         }
                     }
