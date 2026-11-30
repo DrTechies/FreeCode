@@ -4,7 +4,7 @@
   <a href="#install-for-linux"><img src="Readme/Assets/Buttons/btn-linux.png" width="160" alt="Install for Linux"></a>
   <a href="#install-for-macos"><img src="Readme/Assets/Buttons/btn-macos.png" width="160" alt="Install for macOS"></a>
   <a href="#install-for-windows"><img src="Readme/Assets/Buttons/btn-windows.png" width="160" alt="Install for Windows"></a>
-  <a href="https://github.com/DrTechies/FreeCode/releases/tag/android-latest"><img src="Readme/Assets/Buttons/btn-android.svg" width="160" alt="Download and install FreeCode for Android"></a>
+  <a href="https://github.com/DrTechies/FreeCode/releases/download/android-latest/app-release.apk"><img src="Readme/Assets/Buttons/btn-android.svg" width="160" alt="Download and install FreeCode for Android"></a>
   <a href="Readme/EXTENSION.md"><img src="Readme/Assets/Buttons/btn-extension.png" width="160" alt="Install as extension"></a>
 </p>
 
@@ -35,7 +35,7 @@ freecode
 The installer offers to clean up only the Git Bash and Go components it installed itself.
 
 ## Install for Android
-Click the Android button above to open the latest Android release page. Download the APK from its Assets section. The workflow publishes a signed release when the four Android signing secrets are configured; until then it publishes a debug APK. Android may show sideloading or Play Protect warnings for externally distributed APKs. See `Repo/Android/README.md` for backend setup, voice, attachment, and signing instructions.
+Click the Android button above to download the newest published Android APK directly. The workflow publishes a signed release when the four Android signing secrets are configured; until then it publishes a debug APK. Android may show sideloading or Play Protect warnings for externally distributed APKs. See `Repo/Android/README.md` for backend setup, voice, attachment, and signing instructions.
 - Touch-first Jetpack Compose starter.
 - Collapsible Dashboard and Sessions panels.
 - Dark FreeCode palette with crimson accent.
