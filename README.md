@@ -41,7 +41,8 @@ Click the Android button above to open the latest Android release page. Download
 - Dark FreeCode palette with crimson accent.
 - Chat interface and configurable compatible server.
 - Android tool execution is disabled by design in this starter.
-- Microphone, voice-call, and attachment controls are not yet implemented.\n- The app requires a reachable Ollama-compatible server URL in Settings. The previous default was a temporary Cloudflare tunnel and could return HTTP 502 after expiring.
+- Microphone, voice-call, and attachment controls are not yet implemented.
+- The app requires a reachable Ollama-compatible server URL in Settings. The previous default was a temporary Cloudflare tunnel and could return HTTP 502 after expiring.
 
 See [`Repo/Android/README.md`](Repo/Android/README.md) for build instructions and status.
 
