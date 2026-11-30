@@ -18,7 +18,7 @@ Native Android client for FreeCode. The mobile interface is a terminal-shaped co
 
 Use this when you want FreeCode to call your configured API provider rather than Ollama running on your PC.
 
-1. Set up the [FreeCode API repository](https://github.com/DrTechies/FreeCode-api) and configure `FREECODE_PROVIDER_API_KEY` on the server. Do not put the provider key in Android or browser code.
+1. Set up the [FreeCode API repository](https://github.com/DrTechies/FreeCode-api) and provide the private provider credential as `ALL_TOKEN` in the API server process environment. Do not put the provider credential in `.env`, Android, browser code, client tokens, or Git.
 2. Start the API service from that repository:
 
    ```bash
@@ -34,7 +34,7 @@ Use this when you want FreeCode to call your configured API provider rather than
 4. Open the local API landing page at `http://127.0.0.1:8080` and generate a FreeCode API key.
 5. In Android, open `CFG`, set `SERVER URL` to the HTTPS Quick Tunnel URL, set `ACCESS TOKEN` to the generated `fc_...` key, tap `TEST`, then `SAVE`.
 
-The API server stores only a hash of each FreeCode key. The private provider credential stays on the server.
+The API server stores only a hash of each FreeCode key. The private provider credential is read from `ALL_TOKEN` by the server process. A GitHub Actions secret is not automatically available to a server running on your PC; set the same environment variable in that local server process without committing it.
 
 ## Option B — local Ollama bridge (port 8765)
 
