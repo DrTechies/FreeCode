@@ -12,7 +12,7 @@ import (
  "time"
 )
 
-const defaultAgentModel="hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M"
+const defaultAgentModel="llama3.2:3b"
 type ollamaMessage struct { Role string `json:"role"`; Content string `json:"content"`; ToolCalls []ollamaToolCall `json:"tool_calls,omitempty"`; ToolName string `json:"tool_name,omitempty"` }
 type ollamaChatRequest struct { Model string `json:"model"`; Messages []ollamaMessage `json:"messages"`; Stream bool `json:"stream"`; Tools []ollamaTool `json:"tools,omitempty"` }
 type ollamaChatResponse struct { Message ollamaMessage `json:"message"`; Error string `json:"error"` }
@@ -50,15 +50,18 @@ func latestUserPrompt(messages []ollamaMessage) string {
  return "(no user prompt found)"
 }
 
-func activeAgentModel() string {
+func activeAgentModel(a *app) string {
 	if model := strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_MODEL")); model != "" {
 		return model
+	}
+	if a != nil && strings.TrimSpace(a.model) != "" {
+		return modelTagForName(a.model)
 	}
 	return defaultAgentModel
 }
 
 func (a *app) runAgent(){
- model := activeAgentModel()
+ model := activeAgentModel(a)
  a.busyLabel = "Working..."
  if modelSupportsThinking(model) { a.busyLabel = "Thinking..." }
  a.busy=true
