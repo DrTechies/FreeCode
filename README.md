@@ -1,10 +1,11 @@
 <p align="center"><img src="Readme/Assets/installations/banner.png" alt="freecode" width="720"></p>
 
 <p align="center">
-  <a href="#install-for-linux"><img src="Readme/Assets/Buttons/btn-linux.png" width="180" alt="Install for Linux"></a>
-  <a href="#install-for-macos"><img src="Readme/Assets/Buttons/btn-macos.png" width="180" alt="Install for macOS"></a>
-  <a href="#install-for-windows"><img src="Readme/Assets/Buttons/btn-windows.png" width="180" alt="Install for Windows"></a>
-  <a href="Readme/EXTENSION.md"><img src="Readme/Assets/Buttons/btn-extension.png" width="180" alt="Install as extension"></a>
+  <a href="#install-for-linux"><img src="Readme/Assets/Buttons/btn-linux.png" width="160" alt="Install for Linux"></a>
+  <a href="#install-for-macos"><img src="Readme/Assets/Buttons/btn-macos.png" width="160" alt="Install for macOS"></a>
+  <a href="#install-for-windows"><img src="Readme/Assets/Buttons/btn-windows.png" width="160" alt="Install for Windows"></a>
+  <a href="Repo/Android/"><img src="Readme/Assets/Buttons/btn-android.svg" width="160" alt="Android source (APK not released yet)"></a>
+  <a href="Readme/EXTENSION.md"><img src="Readme/Assets/Buttons/btn-extension.png" width="160" alt="Install as extension"></a>
 </p>
 
 A claude-code-themed, OpenCode-styled terminal agent shell for Omarchy. Full UI, sessions, projects, permissions, model/effort picker, voice (mic + TTS) — the agent backend itself is a stub for now and always answers `404 AGENT NOT FOUND`.
@@ -32,6 +33,17 @@ After installation, open a **new** CMD or PowerShell window and run:
 freecode
 ```
 The installer offers to clean up only the Git Bash and Go components it installed itself.
+
+## Install for Android
+The Android button currently opens the Android source and build instructions. A distributable APK is not yet published.
+- Touch-first Jetpack Compose starter.
+- Collapsible Dashboard and Sessions panels.
+- Dark FreeCode palette with crimson accent.
+- Chat interface and configurable compatible server.
+- Android tool execution is disabled by design in this starter.
+- Microphone and voice controls are currently UI toggles; speech recognition and TTS wiring are not yet complete.
+
+See [`Repo/Android/README.md`](Repo/Android/README.md) for build instructions and status.
 
 ## Install as extension
 See [`Readme/EXTENSION.md`](Readme/EXTENSION.md) — loads a small companion popup (copyable install commands) via Chrome's "Load unpacked" dev mode. It doesn't run freecode itself; freecode is a terminal app.
@@ -72,15 +84,15 @@ in a new terminal — no `./`, no path.
 ## Repo layout
 ```
 FreeCode/
-├── README.md, LICENSE                              ← you are here
+├── README.md, LICENSE
 ├── Readme/
 │   ├── WARNING.md, EXTENSION.md
 │   └── Assets/
 │       ├── Icons/            logo + mascot PNGs
-│       ├── Buttons/          the 4 install badges above
+│       ├── Buttons/          Linux, macOS, Windows, Android, extension badges
 │       ├── installations/    banner + warning banner
 │       └── HTML/             standalone install picker page
-└── Repo/                      ← full source
+└── Repo/                      full source
     ├── *.go, go.mod            (the TUI itself, pure Go stdlib)
     ├── agent/                  tool specs (JSON) + prompts (XML) for the agent backend
     ├── ascii/                  shipped default ASCII art (JSON)
@@ -88,7 +100,10 @@ FreeCode/
     ├── Help/                   FAQ, keybindings
     ├── Logs/                   where runtime logs live (nothing shipped)
     ├── Sounds/                 where sound assets would live (none yet — TTS is live-synthesized)
-    ├── Versions/                CHANGELOG
-    ├── Scripts/                 voice.py sidecar + the TypeScript "+" menu source/build
-    └── mainb/                   install.sh, installm.sh, installw.bat, connect.sh, warning.md
+    ├── Versions/               CHANGELOG
+    ├── Scripts/                voice.py sidecar + the TypeScript "+" menu source/build
+    ├── Android/                touch-first Android companion source
+    └── mainb/                  install.sh, installm.sh, installw.bat, connect.sh, warning.md
 ```
+
+---
