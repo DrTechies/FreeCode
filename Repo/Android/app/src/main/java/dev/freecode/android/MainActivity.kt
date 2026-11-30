@@ -183,7 +183,10 @@ fun FreeCodeMobile() {
                                     .post(body.toString().toRequestBody("application/json".toMediaType())).build()
                                 client.newCall(request).execute().use { response ->
                                     val raw = response.body?.string().orEmpty()
-                                    if (!response.isSuccessful) {\n                                        val detail = if (response.code == 502) "The configured gateway returned 502. Its backend or temporary tunnel is unavailable. Set a live server URL in Settings." else "The server returned HTTP ${response.code}."\n                                        throw IllegalStateException(detail)\n                                    }
+                                    if (!response.isSuccessful) {
+                                        val detail = if (response.code == 502) "The configured gateway returned 502. Its backend or temporary tunnel is unavailable. Set a live server URL in Settings." else "The server returned HTTP ${response.code}."
+                                        throw IllegalStateException(detail)
+                                    }
                                     val reply = JSONObject(raw).optJSONObject("message")?.optString("content").orEmpty().ifBlank { "No reply content." }
                                     scope.launch { messages = messages + ChatItem("FreeCode", reply); status = "connected"; busy = false }
                                 }
