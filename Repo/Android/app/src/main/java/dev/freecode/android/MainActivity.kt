@@ -204,9 +204,9 @@ private fun FreeCodeMobile() {
         Column(Modifier.fillMaxSize().background(Void).padding(horizontal = 10.dp, vertical = 7.dp)) {
             Row(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(5.dp)).padding(horizontal = 11.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("FREECODE", color = Accent, fontSize = 17.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
-                Text("  //  MOBILE", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Text("  //  ANDROID CLIENT", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                 Spacer(Modifier.weight(1f))
-                Text("CLAUDE CODE", color = AccentSoft, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                Text("HOST-PC INFERENCE", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                 TuiButton("CFG", "Settings") { settingsServer = server; settingsToken = token; showSettings = true }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -215,7 +215,7 @@ private fun FreeCodeMobile() {
                 Text("[ ${status.uppercase()} ]", color = when { status == "connected" -> Success; busy -> Accent; status == "offline" -> Error; else -> Muted }, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
             }
             if (showSettings) {
-                TuiPanel("connection", "local bridge / secure token") {
+                TuiPanel("connection", "your PC runs the model / secure tunnel") {
                     TerminalField("SERVER URL", settingsServer, { settingsServer = it }, "https://your-tunnel.example")
                     TerminalField("ACCESS TOKEN", settingsToken, { settingsToken = it }, "paste token from second terminal", secret = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -237,7 +237,7 @@ private fun FreeCodeMobile() {
                             }
                         }
                     }
-                    Text("No model identifiers are shown in this app. The local bridge chooses the installed model.", color = Muted, fontSize = 10.sp)
+                    Text("MODEL EXECUTION: YOUR COMPUTER ONLY. This app sends prompts and attachments to your Cloudflare Tunnel. The FreeCode Bridge forwards them to Ollama on your PC; no AI model is downloaded or run on this phone. Speech-to-text may use your Android speech service.", color = Muted, fontSize = 10.sp)
                 }
             }
             if (showCommands) {
@@ -252,7 +252,7 @@ private fun FreeCodeMobile() {
                     TuiPanel("welcome", "interactive coding session") {
                         Text("┌──────────────────────────────────────", color = Border, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                         Text("│  What are we building today?", color = Foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-                        Text("│  Connect the local bridge, then send a task.", color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        Text("│  AI runs on your PC through the tunnel.", color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                         Text("└──────────────────────────────────────", color = Border, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                     }
                 }
@@ -291,7 +291,7 @@ private fun FreeCodeMobile() {
                 TuiButton("SEND", "Send prompt", enabled = draft.isNotBlank() && !busy) { sendPrompt(draft) }
             }
             Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(" /  CLAUDE CODE INTERFACE     |     ANDROID", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Text(" /  HOST-PC AI     |     CLOUDFLARE TUNNEL", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                 Spacer(Modifier.weight(1f))
                 Text(if (voiceMode) "VOICE / ON" else "VOICE / OFF", color = if (voiceMode) Accent else Border, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
             }
