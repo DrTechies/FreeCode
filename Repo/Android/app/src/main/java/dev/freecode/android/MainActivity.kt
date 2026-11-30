@@ -207,13 +207,13 @@ private fun FreeCodeMobile() {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TuiButton("SAVE", "Save connection") {
                             server = settingsServer.trim().trimEnd('/')
-                            prefs.edit().putString("server", server).remove("token").apply()
+                            prefs.edit().putString("server", server).apply()
                             showSettings = false
                             status = if (server.isNotBlank()) "configured" else "setup required"
                         }
                         TuiButton("TEST", "Test connection") {
                             server = settingsServer.trim().trimEnd('/')
-                            prefs.edit().putString("server", server).remove("token").apply()
+                            prefs.edit().putString("server", server).apply()
                             scope.launch(Dispatchers.IO) {
                                 try {
                                     val req = Request.Builder().url(server.trimEnd('/') + "/health").get().build()
