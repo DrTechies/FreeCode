@@ -46,10 +46,10 @@ Checksums are included as `SHA256SUMS`.
 ## Install for Android
 Click the Android button above to download the newest published Android APK directly. GitHub Actions builds and publishes the Android APK automatically. The current workflow publishes a debug APK; Android may show sideloading or Play Protect warnings for externally distributed APKs. See `Repo/Android/README.md` for connection and build instructions.
 - Native Jetpack Compose terminal-style client with chat, settings, attachments, speech-to-text and spoken replies.
-- Connects to the same FreeCode API service through your Cloudflare Tunnel (port 8080) on Android, Linux, macOS, and Windows. No API keys or access tokens are used.
+- Connects automatically to the preconfigured FreeCode API endpoint on Android, Linux, macOS, and Windows. No URL entry, API keys, or access tokens are required.
 - Does not execute shell commands on the host PC.
 - Voice mode is push-to-talk plus spoken replies, not a telephone or VoIP call.
-- See `Repo/Android/README.md` for the shared connection setup.
+- The current endpoint is bundled into the clients. If the host's Cloudflare Quick Tunnel URL changes, the repository and client releases must be updated.
 
 See [`Repo/Android/README.md`](Repo/Android/README.md) for build instructions and status.
 
@@ -60,7 +60,7 @@ See [`Readme/EXTENSION.md`](Readme/EXTENSION.md) — the companion popup copies 
 
 ## FreeCode API service
 
-The separate [FreeCode API repository](https://github.com/DrTechies/FreeCode-api) contains a simple landing page and a no-auth gateway to Ollama running on your PC. It uses one Cloudflare Tunnel to forward to local port 8080 for all clients. No API keys, bearer tokens, or provider credentials are required. Anyone with the public address can use your PC resources, so keep it private and stop the tunnel when finished.
+The separate [FreeCode API repository](https://github.com/DrTechies/FreeCode-api) contains a no-auth gateway to Ollama running on your PC. Client installers already contain the current public endpoint; users do not paste URLs or configure environment variables. Anyone with the public address can use your PC resources, so keep it private and stop the tunnel when finished. Cloudflare Quick Tunnel URLs can change after restart, which requires updating the repository and publishing new clients.
 
 See the [FreeCode API setup](https://github.com/DrTechies/FreeCode-api#readme).
 
