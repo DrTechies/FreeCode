@@ -1,0 +1,5 @@
+{
+  "name": "git_status",
+  "description": "Show current Git branch and modified/untracked status for the active project.",
+  "parameters": {"type":"object","properties":{}}
+}
