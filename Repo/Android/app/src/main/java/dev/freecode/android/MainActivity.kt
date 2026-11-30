@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -284,12 +283,12 @@ private fun FreeCodeMobile() {
 }
 
 @Composable
-private fun TerminalField(label: String, value: String, onValue: (String) -> Unit, hint: String, secret: Boolean = false) {
+private fun TerminalField(label: String, value: String, onValue: (String) -> Unit, hint: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("| $label", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
         Box(Modifier.fillMaxWidth().background(Void, RoundedCornerShape(3.dp)).padding(9.dp)) {
             if (value.isEmpty()) Text(hint, color = Muted, fontSize = 11.sp)
-            BasicTextField(value, onValue, modifier = Modifier.fillMaxWidth(), textStyle = TextStyle(color = Foreground, fontSize = 12.sp, fontFamily = FontFamily.Monospace), visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None)
+            BasicTextField(value, onValue, modifier = Modifier.fillMaxWidth(), textStyle = TextStyle(color = Foreground, fontSize = 12.sp, fontFamily = FontFamily.Monospace), visualTransformation = VisualTransformation.None)
         }
     }
 }
