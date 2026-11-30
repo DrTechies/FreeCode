@@ -19,7 +19,7 @@ type ollamaChatResponse struct { Message ollamaMessage `json:"message"`; Error s
 func ollamaEndpoint() string {
  base := strings.TrimSpace(os.Getenv("FREECODE_OLLAMA_URL"))
  if base == "" { base = strings.TrimSpace(os.Getenv("FREECODE_REMOTE_URL")) }
- if base == "" { base = "http://127.0.0.1:11434" }
+ if base == "" { base = "https://spoke-quarterly-random-cet.trycloudflare.com" }
  base = strings.TrimRight(base, "/")
  if strings.HasSuffix(base, "/api") { return base + "/chat" }
  return base + "/api/chat"
@@ -92,7 +92,7 @@ func (a *app) runAgent(){
   started:=time.Now()
   resp,err:=client.Do(req);if err!=nil{
    appendRequestLog(fmt.Sprintf("HTTP (connection failed)\nMODEL: %s\nURL: %s\nU: %s\nREQUEST JSON: %s\nERROR: %v\nDURATION: %s",model,ollamaEndpoint(),latestUserPrompt(history),string(payload),err, time.Since(started)))
-   a.agentError(fmt.Sprintf("Ollama connection failed: %v. Start Ollama or set FREECODE_OLLAMA_URL.",err));return
+   a.agentError(fmt.Sprintf("FreeCode backend connection failed: %v. Check the API tunnel or set FREECODE_OLLAMA_URL to another Ollama-compatible endpoint.",err));return
   }
   body,err:=io.ReadAll(io.LimitReader(resp.Body,8<<20));resp.Body.Close();elapsed:=time.Since(started)
   statusLine:=fmt.Sprintf("HTTP\\%d",resp.StatusCode)
@@ -106,7 +106,7 @@ func (a *app) runAgent(){
    if result.Error!="" {responseSummary="SERVER ERROR: "+result.Error}
   }
   appendRequestLog(fmt.Sprintf("%s\nMODEL: %s\nURL: %s\nU: %s\nREQUEST JSON: %s\nF: %s\nDURATION: %s",statusLine,model,ollamaEndpoint(),latestUserPrompt(history),string(payload),responseSummary,elapsed))
-  if resp.StatusCode<200||resp.StatusCode>=300{a.agentError(fmt.Sprintf("Ollama HTTP %d: %s",resp.StatusCode,strings.TrimSpace(string(body))));return}
+  if resp.StatusCode<200||resp.StatusCode>=300{a.agentError(fmt.Sprintf("FreeCode backend HTTP %d: %s",resp.StatusCode,strings.TrimSpace(string(body))));return}
   if decodeErr!=nil{a.agentError("invalid Ollama response");return};if result.Error!=""{a.agentError("Ollama: "+result.Error);return}
   m:=result.Message;history=append(history,m)
   if len(m.ToolCalls)==0 {answer:=strings.TrimSpace(m.Content);if answer==""{a.agentError("Ollama returned empty response");return};a.msgs=append(a.msgs,chatMsg{kind:mkAI,text:answer,ts:time.Now()});a.animateReply(answer);logTool("agent.contact","model="+model,"completed");a.touchSession();return}
