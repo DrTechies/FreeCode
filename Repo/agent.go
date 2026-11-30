@@ -187,6 +187,5 @@ func looksLikeUnexecutedToolNarration(answer string) bool {
 		}
 	}
 	return strings.Contains(lower, "```bash") &&
-		(strings.Contains(lower, "output:") || strings.Contains(lower, "result:")) &&
-		(strings.Contains(lower, "you can call") || strings.Contains(lower, "you can run") || strings.Contains(lower, "execute the"))
+		(strings.Contains(lower, "output:") || strings.Contains(lower, "result:"))
 }
