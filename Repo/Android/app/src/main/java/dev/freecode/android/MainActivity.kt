@@ -54,10 +54,10 @@ data class ChatItem(val who: String, val text: String)
 
 @Composable
 fun FreeCodeMobile() {
-    var model by remember { mutableStateOf("Opus 4.6") }
+    var model by remember { mutableStateOf("Claude Code") }
     var effort by remember { mutableStateOf("Medium") }
     var project by remember { mutableStateOf("~/project") }
-    var server by remember { mutableStateOf("https://tigers-neon-spouse-sunrise.trycloudflare.com") }
+    var server by remember { mutableStateOf("") }
     var showSettings by remember { mutableStateOf(false) }
     var showSessions by remember { mutableStateOf(false) }
     var showModelPicker by remember { mutableStateOf(false) }
@@ -95,7 +95,7 @@ fun FreeCodeMobile() {
                 TuiPanel("settings", "connection") {
                     Text("OLLAMA ENDPOINT", color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                     BasicTextField(server, { server = it }, modifier = Modifier.fillMaxWidth().background(Void, RoundedCornerShape(8.dp)).padding(10.dp), textStyle = androidx.compose.ui.text.TextStyle(color = Foreground, fontSize = 13.sp, fontFamily = FontFamily.Monospace))
-                    Text("Remote tool execution is disabled in this Android client.", color = Muted, fontSize = 11.sp)
+                    Text("Enter a reachable, trusted Ollama-compatible server. Temporary tunnel URLs expire.", color = Muted, fontSize = 11.sp)
                 }
             }
 
@@ -133,7 +133,7 @@ fun FreeCodeMobile() {
                         TuiPanel("freecode", "agent shell") {
                             Text("What are we building today?", color = Foreground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                             Text("Send a task to start. Your conversation appears here just like the desktop terminal chat.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-                            Text("TIP  ·  use the model control above to switch models", color = AccentSoft, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                            Text("CLAUDE CODE INTERFACE  /  READY", color = AccentSoft, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                         }
                     }
                 }
@@ -153,9 +153,9 @@ fun FreeCodeMobile() {
 
             // Compact command bar and composer echo the desktop [+] / mic / call row.
             Row(Modifier.fillMaxWidth().padding(bottom = 7.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniAction("＋", "Attach") { status = "attachments coming soon" }
-                MiniAction("◉", "Mic") { status = "voice input not wired yet" }
-                MiniAction("☎", "Call") { status = "voice mode not wired yet" }
+                MiniAction("[+]", "Attach") { status = "attachment picker is not implemented yet" }
+                MiniAction("MIC", "Voice input") { status = "speech input is not implemented yet" }
+                MiniAction("VOICE", "Voice mode") { status = "voice mode is not implemented yet" }
                 Spacer(Modifier.weight(1f))
                 Text("ctrl+p  commands", color = Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
             }
@@ -183,7 +183,7 @@ fun FreeCodeMobile() {
                                     .post(body.toString().toRequestBody("application/json".toMediaType())).build()
                                 client.newCall(request).execute().use { response ->
                                     val raw = response.body?.string().orEmpty()
-                                    if (!response.isSuccessful) throw IllegalStateException("HTTP ${response.code}: ${raw.take(180)}")
+                                    if (!response.isSuccessful) {\n                                        val detail = if (response.code == 502) "The configured gateway returned 502. Its backend or temporary tunnel is unavailable. Set a live server URL in Settings." else "The server returned HTTP ${response.code}."\n                                        throw IllegalStateException(detail)\n                                    }
                                     val reply = JSONObject(raw).optJSONObject("message")?.optString("content").orEmpty().ifBlank { "No reply content." }
                                     scope.launch { messages = messages + ChatItem("FreeCode", reply); status = "connected"; busy = false }
                                 }
@@ -210,7 +210,7 @@ fun FreeCodeMobile() {
                 title = { Text("model", color = Foreground, fontFamily = FontFamily.Monospace) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        listOf("Opus 4.6", "Opus 5", "Sonnet 5.5").forEach { choice ->
+                        listOf("Claude Code").forEach { choice ->
                             Row(Modifier.fillMaxWidth().clickable { model = choice; showModelPicker = false }.background(if (model == choice) Accent.copy(alpha = 0.18f) else Surface, RoundedCornerShape(8.dp)).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(choice, color = if (model == choice) AccentSoft else Foreground, modifier = Modifier.weight(1f), fontSize = 13.sp)
                                 if (model == choice) Icon(Icons.Default.Check, null, tint = Accent)
