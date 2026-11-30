@@ -35,14 +35,14 @@ freecode
 The installer offers to clean up only the Git Bash and Go components it installed itself.
 
 ## Install for Android
-Click the Android button above to open the latest Android release page. Download `app-debug.apk` from its Assets section. Android may show sideloading or Play Protect warnings because this is a debug APK distributed outside Google Play. Do not bypass a warning you do not understand. For seamless updates, FreeCode needs a stable release-signing key stored securely in GitHub Actions; the current debug build is not a production-signed Play Store release.
+Click the Android button above to open the latest Android release page. Download the APK from its Assets section. The workflow publishes a signed release when the four Android signing secrets are configured; until then it publishes a debug APK. Android may show sideloading or Play Protect warnings for externally distributed APKs. See `Repo/Android/README.md` for backend setup, voice, attachment, and signing instructions.
 - Touch-first Jetpack Compose starter.
 - Collapsible Dashboard and Sessions panels.
 - Dark FreeCode palette with crimson accent.
 - Chat interface and configurable compatible server.
-- Android tool execution is disabled by design in this starter.
+- Android tool execution is disabled by design in this client.
 - Microphone, voice-call, and attachment controls are not yet implemented.
-- The app requires a reachable Ollama-compatible server URL in Settings. The previous default was a temporary Cloudflare tunnel and could return HTTP 502 after expiring.
+- The Android client uses an authenticated local Ollama bridge; the two-terminal setup is documented in `Repo/Android/README.md`.
 
 See [`Repo/Android/README.md`](Repo/Android/README.md) for build instructions and status.
 
