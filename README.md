@@ -4,7 +4,7 @@
   <a href="#install-for-linux"><img src="Readme/Assets/Buttons/btn-linux.png" width="160" alt="Install for Linux"></a>
   <a href="#install-for-macos"><img src="Readme/Assets/Buttons/btn-macos.png" width="160" alt="Install for macOS"></a>
   <a href="#install-for-windows"><img src="Readme/Assets/Buttons/btn-windows.png" width="160" alt="Install for Windows"></a>
-  <a href="https://github.com/DrTechies/FreeCode/releases/download/android-latest/app-debug.apk"><img src="Readme/Assets/Buttons/btn-android.svg" width="160" alt="Download and install FreeCode for Android"></a>
+  <a href="https://github.com/DrTechies/FreeCode/releases/tag/android-latest"><img src="Readme/Assets/Buttons/btn-android.svg" width="160" alt="Download and install FreeCode for Android"></a>
   <a href="Readme/EXTENSION.md"><img src="Readme/Assets/Buttons/btn-extension.png" width="160" alt="Install as extension"></a>
 </p>
 
@@ -35,13 +35,13 @@ freecode
 The installer offers to clean up only the Git Bash and Go components it installed itself.
 
 ## Install for Android
-Click the Android button above to download the latest APK directly. Open the downloaded APK on your Android device and approve installation if Android asks. The APK is rebuilt and republished automatically whenever Android source changes are pushed to `main`.
+Click the Android button above to open the latest Android release page. Download `app-debug.apk` from its Assets section. Android may show sideloading or Play Protect warnings because this is a debug APK distributed outside Google Play. Do not bypass a warning you do not understand. For seamless updates, FreeCode needs a stable release-signing key stored securely in GitHub Actions; the current debug build is not a production-signed Play Store release.
 - Touch-first Jetpack Compose starter.
 - Collapsible Dashboard and Sessions panels.
 - Dark FreeCode palette with crimson accent.
 - Chat interface and configurable compatible server.
 - Android tool execution is disabled by design in this starter.
-- Microphone and voice controls are currently UI toggles; speech recognition and TTS wiring are not yet complete.
+- Microphone, voice-call, and attachment controls are not yet implemented.\n- The app requires a reachable Ollama-compatible server URL in Settings. The previous default was a temporary Cloudflare tunnel and could return HTTP 502 after expiring.
 
 See [`Repo/Android/README.md`](Repo/Android/README.md) for build instructions and status.
 
