@@ -24,7 +24,15 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import org.commonmark.parser.Parser\nimport org.commonmark.Extension\nimport org.commonmark.ext.gfm.tables.TablesExtension\nimport org.commonmark.ext.gfm.tables.TableBlock\nimport org.commonmark.ext.gfm.tables.TableHead\nimport org.commonmark.ext.gfm.tables.TableBody\nimport org.commonmark.ext.gfm.tables.TableRow\nimport org.commonmark.ext.gfm.tables.TableCell\nimport org.commonmark.ext.gfm.tasklist.items.TaskListItemsExtension
+import org.commonmark.parser.Parser
+import org.commonmark.Extension
+import org.commonmark.ext.gfm.tables.TablesExtension
+import org.commonmark.ext.gfm.tables.TableBlock
+import org.commonmark.ext.gfm.tables.TableHead
+import org.commonmark.ext.gfm.tables.TableBody
+import org.commonmark.ext.gfm.tables.TableRow
+import org.commonmark.ext.gfm.tables.TableCell
+import org.commonmark.ext.gfm.tasklist.TaskListItemsExtension
 import org.commonmark.node.Node
 import org.commonmark.node.Heading
 import org.commonmark.node.Paragraph
