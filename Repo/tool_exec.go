@@ -52,7 +52,7 @@ func executeTool(a *app, name string, args map[string]any) string {
  case "file_info":
   p:=arg("path");full,e:=safeProjectPath(a.cwd,p);if e!=nil{return "ERROR: "+e.Error()};st,e:=os.Stat(full);if e!=nil{return "ERROR: "+e.Error()};kind:="file";if st.IsDir(){kind="directory"};return fmt.Sprintf("Path: %s\nType: %s\nSize: %d bytes\nModified: %s\nMode: %s",p,kind,st.Size(),st.ModTime().Format(time.RFC3339),st.Mode())
  case "bash":
-  cmd:=arg("command"); timeout:=intArg(args,"timeout_ms",120000);if timeout<1000{timeout=1000};if timeout>300000{timeout=300000}
+  cmd:=normalizeShellCommand(arg("command")); timeout:=intArg(args,"timeout_ms",120000);if timeout<1000{timeout=1000};if timeout>300000{timeout=300000}
   c:=exec.Command("bash","-lc",cmd);c.Dir=a.cwd; c.Env=os.Environ(); c.Env=append(c.Env,"FREECODE_TOOL=1")
   done:=make(chan struct{});var out []byte;var err error
   go func(){out,err=c.CombinedOutput();close(done)}()
@@ -64,5 +64,20 @@ func executeTool(a *app, name string, args map[string]any) string {
  }
  return "ERROR: unsupported tool "+name
 }
-func intArg(m map[string]any,k string,d int)int{if v,ok:=m[k].(float64);ok{return int(v)};return d}
+
+// normalizeShellCommand removes a single Markdown code fence around commands
+// returned by models, so Bash receives executable text rather than fence markers.
+func normalizeShellCommand(command string) string {
+ command = strings.TrimSpace(command)
+ lines := strings.Split(command, "\n")
+ if len(lines) >= 2 && strings.HasPrefix(strings.TrimSpace(lines[0]), "```") {
+  first := strings.TrimSpace(lines[0])
+  if strings.HasPrefix(first, "```") && strings.TrimSpace(lines[len(lines)-1]) == "```" {
+   lines = lines[1:len(lines)-1]
+   command = strings.Join(lines, "\n")
+  }
+ }
+ return strings.TrimSpace(command)
+}
+\nfunc intArg(m map[string]any,k string,d int)int{if v,ok:=m[k].(float64);ok{return int(v)};return d}
 func toolSchemasForPrompt() string {b,_:=json.Marshal(toolDefs());return string(b)}
