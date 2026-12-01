@@ -25,14 +25,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import org.commonmark.parser.Parser
-import org.commonmark.Extension
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.ext.gfm.tables.TableBlock
-import org.commonmark.ext.gfm.tables.TableHead
-import org.commonmark.ext.gfm.tables.TableBody
 import org.commonmark.ext.gfm.tables.TableRow
 import org.commonmark.ext.gfm.tables.TableCell
-import org.commonmark.ext.gfm.tasklist.TaskListItemsExtension
 import org.commonmark.node.Node
 import org.commonmark.node.Heading
 import org.commonmark.node.Paragraph
@@ -427,7 +423,7 @@ private fun executeAndroidTool(context: Context, name: String, args: JSONObject)
 
 @Composable
 private fun MarkdownMessage(markdown: String, modifier: Modifier = Modifier) {
-    val parser = remember { Parser.builder().extensions(listOf(TablesExtension.create(), TaskListItemsExtension.create())).build() }
+    val parser = remember { Parser.builder().extensions(listOf(TablesExtension.create())).build() }
     val document = remember(markdown) { parser.parse(markdown) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         var block = document.firstChild
