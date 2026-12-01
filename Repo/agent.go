@@ -13,7 +13,7 @@ import (
 )
 
 const defaultAgentModel = "llama3.2:3b"
-const defaultRemoteEndpoint = "https://purposes-bend-public-million.trycloudflare.com"
+const defaultRemoteEndpoint = "https://songs-worth-rescue-within.trycloudflare.com"
 type ollamaMessage struct { Role string `json:"role"`; Content string `json:"content"`; ToolCalls []ollamaToolCall `json:"tool_calls,omitempty"`; ToolName string `json:"tool_name,omitempty"` }
 type ollamaChatRequest struct { Model string `json:"model"`; Messages []ollamaMessage `json:"messages"`; Stream bool `json:"stream"`; Tools []ollamaTool `json:"tools,omitempty"` }
 type ollamaChatResponse struct { Message ollamaMessage `json:"message"`; Error string `json:"error"` }
