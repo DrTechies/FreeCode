@@ -1,6 +1,7 @@
 package main
 
 import "testing"
+ "strings"
 
 func TestLooksLikeUnexecutedToolNarration(t *testing.T) {
 	bad := []string{
@@ -37,4 +38,10 @@ func TestLooksLikePromptLeak(t *testing.T) {
 func TestLooksLikePromptLeakAllowsNormalAnswers(t *testing.T) {
  good := []string{"Hello! How can I help?", "The tooling in this project is implemented in Go.", "Use the bash tool to run tests.", "System prompts are configuration used by AI applications."}
  for _, value := range good { if looksLikePromptLeak(value) { t.Errorf("normal answer was incorrectly flagged: %q", value) } }
+}
+
+func TestRenderMarkdownTerminal(t *testing.T) {
+ input := "# Heading\n- item\n**bold** and `code`\n```go\nx := 1\n```"
+ got := renderMarkdownTerminal(input)
+ for _, want := range []string{"Heading", "• item", "bold", "code", "x := 1", "code"} { if !strings.Contains(got, want) { t.Errorf("render missing %q: %s", want, got) } }
 }
