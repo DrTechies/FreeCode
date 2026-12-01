@@ -105,7 +105,7 @@ private data class ToolApproval(val name: String, val args: JSONObject, val deci
 private fun FreeCodeMobile() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("freecode_settings", Context.MODE_PRIVATE) }
-    var server by remember { mutableStateOf(prefs.getString("server", null)?.takeIf { it != "https://spoke-quarterly-random-cet.trycloudflare.com" } ?: "https://purposes-bend-public-million.trycloudflare.com")}
+    var server by remember { mutableStateOf(prefs.getString("server", null)?.takeIf { it != "https://spoke-quarterly-random-cet.trycloudflare.com" } ?: "https://songs-worth-rescue-within.trycloudflare.com")}
     var settingsServer by remember { mutableStateOf(server) }
     var showSettings by remember { mutableStateOf(false) }
     var showCommands by remember { mutableStateOf(false) }
