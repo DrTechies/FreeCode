@@ -140,13 +140,13 @@ func (a *app) agentError(message string){a.msgs=append(a.msgs,chatMsg{kind:mkErr
 func (a *app) animateReply(text string) {
  if a.scr!=scrMain{return}
  a.animatedMsg=len(a.msgs)-1;a.animatedText="";a.animationActive=true;draw(a)
- time.Sleep(time.Second)
+ time.Sleep(180*time.Millisecond)
  words:=strings.Fields(text);cut:=0
  if len(words)>5 {cut=5}
  prefix:=strings.Join(words[:cut]," ")
- if cut>0 {for _,r:=range prefix+" " {a.animatedText+=string(r);draw(a);time.Sleep(50*time.Millisecond)}}
+ if cut>0 {for _,r:=range prefix+" " {a.animatedText+=string(r);draw(a);time.Sleep(8*time.Millisecond)}}
  rest:=text[len(prefix):]
- for _,r:=range rest {a.animatedText+=string(r);draw(a);time.Sleep(15*time.Millisecond)}
+ for _,r:=range rest {a.animatedText+=string(r);draw(a);time.Sleep(3*time.Millisecond)}
  a.animatedText=text;a.animationActive=false;draw(a)
 }
 
@@ -156,11 +156,11 @@ func (a *app) animateUserPrompt(text string) {
  a.animatedText = ""
  a.animationActive = true
  draw(a)
- time.Sleep(200*time.Millisecond)
+ time.Sleep(80*time.Millisecond)
  for _, r := range text {
   a.animatedText += string(r)
   draw(a)
-  time.Sleep(12*time.Millisecond)
+  time.Sleep(4*time.Millisecond)
  }
  a.animatedText = text
  a.animationActive = false
