@@ -25,7 +25,24 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import org.commonmark.parser.Parser
-import org.commonmark.node.Node\nimport org.commonmark.node.Heading\nimport org.commonmark.node.Paragraph\nimport org.commonmark.node.FencedCodeBlock\nimport org.commonmark.node.IndentedCodeBlock\nimport org.commonmark.node.BulletList\nimport org.commonmark.node.OrderedList\nimport org.commonmark.node.ListBlock\nimport org.commonmark.node.ListItem\nimport org.commonmark.node.BlockQuote\nimport org.commonmark.node.ThematicBreak\nimport org.commonmark.node.Code\nimport org.commonmark.node.StrongEmphasis\nimport org.commonmark.node.Emphasis\nimport org.commonmark.node.Link\nimport org.commonmark.node.SoftLineBreak\nimport org.commonmark.node.HardLineBreak\nimport org.commonmark.node.Text as MdText
+import org.commonmark.node.Node
+import org.commonmark.node.Heading
+import org.commonmark.node.Paragraph
+import org.commonmark.node.FencedCodeBlock
+import org.commonmark.node.IndentedCodeBlock
+import org.commonmark.node.BulletList
+import org.commonmark.node.OrderedList
+import org.commonmark.node.ListBlock
+import org.commonmark.node.ListItem
+import org.commonmark.node.BlockQuote
+import org.commonmark.node.ThematicBreak
+import org.commonmark.node.Code
+import org.commonmark.node.StrongEmphasis
+import org.commonmark.node.Emphasis
+import org.commonmark.node.Link
+import org.commonmark.node.SoftLineBreak
+import org.commonmark.node.HardLineBreak
+import org.commonmark.node.Text as MdText
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
