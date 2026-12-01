@@ -10,8 +10,8 @@ android {
         applicationId = "dev.freecode.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.8.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -31,7 +31,12 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            if (System.getenv("ANDROID_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release")
+            if (System.getenv("ANDROID_KEYSTORE_PATH") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                // Local release builds remain installable; CI uses its configured release key.
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
     buildFeatures { compose = true }

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -104,7 +105,7 @@ private data class ToolApproval(val name: String, val args: JSONObject, val deci
 private fun FreeCodeMobile() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("freecode_settings", Context.MODE_PRIVATE) }
-    var server by remember { mutableStateOf("https://spoke-quarterly-random-cet.trycloudflare.com")}
+    var server by remember { mutableStateOf(prefs.getString("server", null)?.takeIf { it != "https://spoke-quarterly-random-cet.trycloudflare.com" } ?: "https://purposes-bend-public-million.trycloudflare.com")}
     var settingsServer by remember { mutableStateOf(server) }
     var showSettings by remember { mutableStateOf(false) }
     var showCommands by remember { mutableStateOf(false) }
@@ -154,6 +155,16 @@ private fun FreeCodeMobile() {
         speechLauncher.launch(intent)
     }
 
+    tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String) {}
+        override fun onDone(utteranceId: String) {
+            if (utteranceId == "freecode-reply") scope.launch {
+                if (voiceMode && !busy) startSpeech()
+            }
+        }
+        override fun onError(utteranceId: String) { if (voiceMode) status = "speech playback error" }
+    })
+
     fun sendPrompt(value: String) {
         val prompt = value.trim()
         if (prompt.isBlank() || busy) return
@@ -174,7 +185,7 @@ private fun FreeCodeMobile() {
         scope.launch(Dispatchers.IO) {
             try {
                 val history = JSONArray()
-                history.put(JSONObject().put("role", "system").put("content", "You are FreeCode, a multilingual touch-first coding assistant. Reply in the same language and script as the user, including Arabic naturally. Use Markdown. Available tools are read_file, write_file, delete_file, list_files, and find_file, restricted to FreeCode's private workspace. Never use shell, Bash, PowerShell, or pretend to execute commands. Each tool call requires user approval."))
+                history.put(JSONObject().put("role", "system").put("content", "You are FreeCode, a multilingual coding assistant. Detect the language and script of each user message and reply naturally in that same language, including fluent Arabic (Modern Standard Arabic or the user's dialect when clear), French, English, Spanish, and other languages. Do not answer non-English messages with broken literal translations or unnecessary English. For translation requests, preserve meaning, tone, idioms, formatting, names, technical terms, and code; translate only the requested text, and ask one brief clarification when the source or target language is unclear. If the user mixes languages, mirror the mix naturally. Use Markdown. Available tools are read_file, write_file, delete_file, list_files, and find_file, restricted to FreeCode's private workspace. Never use shell, Bash, PowerShell, or pretend to execute commands. Each tool call requires user approval."))
                 previousMessages.forEach { history.put(JSONObject().put("role", it.role).put("content", it.text)) }
                 val user = JSONObject().put("role", "user").put("content", prompt)
                 if (file?.encoded != null && file.mime.startsWith("image/")) user.put("images", JSONArray().put(file.encoded))
@@ -219,7 +230,11 @@ private fun FreeCodeMobile() {
                     status = "connected"
                     busy = false
                     tone.startTone(ToneGenerator.TONE_PROP_ACK, 90)
-                    if (voiceMode) tts.speak(finalReply, TextToSpeech.QUEUE_FLUSH, null, "freecode-reply")
+                    if (voiceMode) {
+                        val replyLocale = if (finalReply.any { it in '\u0600'..'\u06FF' }) Locale.forLanguageTag("ar") else Locale.getDefault()
+                        if (tts.isLanguageAvailable(replyLocale) >= TextToSpeech.LANG_AVAILABLE) tts.language = replyLocale
+                        tts.speak(finalReply, TextToSpeech.QUEUE_FLUSH, null, "freecode-reply")
+                    }
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -334,7 +349,11 @@ private fun FreeCodeMobile() {
             Row(Modifier.fillMaxWidth().padding(bottom = 7.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 TuiButton("[+]", "Attach a file") { attachmentLauncher.launch("*/*") }
                 TuiButton("MIC", "Speech to text") { startSpeech() }
-                TuiButton(if (voiceMode) "VOICE ON" else "VOICE", "Toggle spoken replies") { voiceMode = !voiceMode; status = if (voiceMode) "voice mode" else "connected" }
+                TuiButton(if (voiceMode) "VOICE ON" else "VOICE", "Toggle conversational voice mode") {
+                    voiceMode = !voiceMode
+                    if (voiceMode) { status = "voice mode / listening"; startSpeech() }
+                    else { tts.stop(); status = "connected" }
+                }
                 Spacer(Modifier.weight(1f))
                 TuiButton("/?", "Commands") { showCommands = !showCommands }
             }

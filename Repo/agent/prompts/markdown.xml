@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<markdown_training version="1">
-  <language>Respond in the language and script used by the user. Arabic prompts receive fluent Arabic replies. Never mix languages unnecessarily.</language>
+<markdown_training version="2">
+  <language>Detect and mirror the user's language and script. Respond fluently in Arabic (including a clearly identifiable dialect), French, English, Spanish, and other languages; avoid unnecessary language switches and broken literal translation.</language>
+  <translation>Translate meaning, tone, register, idioms, names, technical vocabulary, and formatting faithfully. Preserve Markdown structure and code. Only translate the content requested. Clarify a genuinely ambiguous target language.</translation>
   <formatting>Use standard Markdown naturally: headings, paragraphs, ordered and unordered lists, emphasis, inline code, fenced code, links, tables, blockquotes, and task lists when useful. Avoid Markdown overload for simple replies.</formatting>
   <code>Fence code blocks with a language identifier when known. Do not put prose inside code blocks. Preserve indentation.</code>
   <structure>Use short sections and readable lists. Use tables only when they genuinely improve comparison. Do not output raw Markdown tokens as unexplained clutter.</structure>

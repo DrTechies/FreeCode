@@ -1,10 +1,10 @@
 ANDROID_DIR := $(CURDIR)
 .PHONY: build debug install clean
 build:
-	gradle assembleRelease
-debug:
-	gradle assembleDebug
+	gradle --no-daemon assembleRelease
+debug: build
+	@echo "Debug target retained as a compatibility alias; app-release.apk was built."
 install:
-	gradle installRelease
+	gradle --no-daemon installRelease
 clean:
-	gradle clean
+	gradle --no-daemon clean

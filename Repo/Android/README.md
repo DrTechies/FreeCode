@@ -20,7 +20,7 @@ The API is unauthenticated. Anyone who knows the public address can submit promp
 - Terminal-first chat interface
 - Preconfigured shared server endpoint
 - Android document picker for images, text, and source files
-- Speech-to-text and spoken assistant replies
+- Speech-to-text and conversational voice mode (listen, answer aloud, then listen again)
 - No credential fields or account setup\n- Markdown rendering for headings, lists, inline formatting, fenced code, links, quotes, tables, and task-list syntax\n- Multilingual responses (Arabic and other languages)\n- Permission prompts for AI-requested workspace file tools\n- Workspace file tools: read, write, delete single files, list, and search; all scoped to FreeCode's private workspace; no shell/PowerShell access
 
 ## Build and install
@@ -29,4 +29,4 @@ GitHub Actions builds the installable `app-release.apk` and updates the rolling 
 
 [Open Android releases](https://github.com/DrTechies/FreeCode/releases/tag/android-latest)
 
-The release is signed with the repository's configured release key. If CI has to use a temporary signing key, that APK can be installed, but future updates signed with a different key may require uninstalling the older app first. Only install builds you trust.
+CI builds app-release.apk, not app-debug.apk. Local make build and make install also use the release variant; when no release key is configured locally, it is signed with the debug key so it can be installed. CI uses the configured release key when available or a temporary CI key otherwise. APKs signed with different keys cannot update each other; uninstall the previous copy if Android reports a signature conflict. Only install builds you trust.
