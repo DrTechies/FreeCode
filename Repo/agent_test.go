@@ -1,7 +1,9 @@
 package main
 
-import "testing"
+import (
+ "testing"
  "strings"
+)
 
 func TestLooksLikeUnexecutedToolNarration(t *testing.T) {
 	bad := []string{
