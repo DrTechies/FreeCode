@@ -216,6 +216,20 @@ private fun FreeCodeMobile() {
         }
     }
 
+        pendingToolApproval?.let { approval ->
+            AlertDialog(
+                onDismissRequest = { approval.decision.complete(false) },
+                title = { Text("FreeCode permission request") },
+                text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("The assistant wants to use a workspace tool. Nothing runs unless you approve.")
+                    Text("Tool: ${approval.name}", fontWeight = FontWeight.Bold, color = AccentSoft)
+                    Text(approval.args.toString(2), fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Foreground)
+                    Text("Scope: FreeCode's private workspace only. No shell or system-wide access.", color = Muted, fontSize = 11.sp)
+                } },
+                confirmButton = { TextButton(onClick = { approval.decision.complete(true) }) { Text("Allow once") } },
+                dismissButton = { TextButton(onClick = { approval.decision.complete(false) }) { Text("Deny") } }
+            )
+        }
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, secondary = AccentSoft, background = Void, surface = Surface, onBackground = Foreground, onSurface = Foreground)) {
         Column(Modifier.fillMaxSize().background(Void).padding(horizontal = 10.dp, vertical = 7.dp)) {
             Row(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(5.dp)).padding(horizontal = 11.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
