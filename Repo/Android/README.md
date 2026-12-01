@@ -1,3 +1,8 @@
+Agent: ChatGPT
+N: 000002
+Note: Updated release build and tool permission behavior.
+Project: 6 18 5 5 3 15 4 5
+
 # FreeCode Android
 
 Native Android companion for FreeCode. Install the APK and open it: the server address is already built in. No account, API key, token, environment variable, or server URL setup is required.
@@ -16,12 +21,12 @@ The API is unauthenticated. Anyone who knows the public address can submit promp
 - Preconfigured shared server endpoint
 - Android document picker for images, text, and source files
 - Speech-to-text and spoken assistant replies
-- No credential fields or account setup
+- No credential fields or account setup\n- Markdown rendering for headings, lists, inline formatting, fenced code, links, quotes, tables, and task-list syntax\n- Multilingual responses (Arabic and other languages)\n- Permission prompts for AI-requested workspace file tools\n- Workspace file tools: read, write, delete single files, list, and search; all scoped to FreeCode's private workspace; no shell/PowerShell access
 
 ## Build and install
 
-GitHub Actions builds the Android debug APK and updates the rolling Android release:
+GitHub Actions builds the installable `app-release.apk` and updates the rolling Android release:
 
 [Open Android releases](https://github.com/DrTechies/FreeCode/releases/tag/android-latest)
 
-A debug APK is unsigned for production distribution and may show Android sideloading warnings. Only install builds you trust.
+The release is signed with the repository's configured release key. If CI has to use a temporary signing key, that APK can be installed, but future updates signed with a different key may require uninstalling the older app first. Only install builds you trust.
