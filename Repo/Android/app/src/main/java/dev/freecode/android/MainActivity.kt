@@ -175,7 +175,7 @@ private fun FreeCodeMobile() {
             try {
                 val history = JSONArray()
                 history.put(JSONObject().put("role", "system").put("content", "You are FreeCode, a multilingual touch-first coding assistant. Reply in the same language and script as the user, including Arabic naturally. Use Markdown. Available tools are read_file, write_file, delete_file, list_files, and find_file, restricted to FreeCode's private workspace. Never use shell, Bash, PowerShell, or pretend to execute commands. Each tool call requires user approval."))
-                messages.takeLast(24).forEach { history.put(JSONObject().put("role", it.role).put("content", it.text)) }
+                previousMessages.forEach { history.put(JSONObject().put("role", it.role).put("content", it.text)) }
                 val user = JSONObject().put("role", "user").put("content", prompt)
                 if (file?.encoded != null && file.mime.startsWith("image/")) user.put("images", JSONArray().put(file.encoded))
                 if (file?.text != null) user.put("content", prompt + "\n\nAttached file " + file.name + ":\n" + file.text)
@@ -248,7 +248,7 @@ private fun FreeCodeMobile() {
                 text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("The assistant wants to use a workspace tool. Nothing runs unless you approve.")
                     Text("Tool: ${approval.name}", fontWeight = FontWeight.Bold, color = AccentSoft)
-                    Text(approval.args.toString(2), fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Foreground)
+                    Text(approval.args.toString(2).take(1800), fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Foreground)
                     Text("Scope: FreeCode's private workspace only. No shell or system-wide access.", color = Muted, fontSize = 11.sp)
                 } },
                 confirmButton = { TextButton(onClick = { approval.decision.complete(true) }) { Text("Allow once") } },
