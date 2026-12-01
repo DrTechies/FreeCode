@@ -24,7 +24,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import org.commonmark.parser.Parser
+import org.commonmark.parser.Parser\nimport org.commonmark.Extension\nimport org.commonmark.ext.gfm.tables.TablesExtension\nimport org.commonmark.ext.gfm.tables.TableBlock\nimport org.commonmark.ext.gfm.tables.TableHead\nimport org.commonmark.ext.gfm.tables.TableBody\nimport org.commonmark.ext.gfm.tables.TableRow\nimport org.commonmark.ext.gfm.tables.TableCell\nimport org.commonmark.ext.gfm.tasklist.items.TaskListItemsExtension
 import org.commonmark.node.Node
 import org.commonmark.node.Heading
 import org.commonmark.node.Paragraph
@@ -418,7 +418,7 @@ private fun executeAndroidTool(context: Context, name: String, args: JSONObject)
 
 @Composable
 private fun MarkdownMessage(markdown: String, modifier: Modifier = Modifier) {
-    val parser = remember { Parser.builder().build() }
+    val parser = remember { Parser.builder().extensions(listOf(TablesExtension.create(), TaskListItemsExtension.create())).build() }
     val document = remember(markdown) { parser.parse(markdown) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         var block = document.firstChild
@@ -430,7 +430,7 @@ private fun MarkdownMessage(markdown: String, modifier: Modifier = Modifier) {
                 is IndentedCodeBlock -> Text(block.literal.trimEnd(), color = AccentSoft, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().background(Card, RoundedCornerShape(5.dp)).padding(8.dp))
                 is BulletList -> MarkdownList(block, false)
                 is OrderedList -> MarkdownList(block, true)
-                is BlockQuote -> Text("│ " + inlineMarkdown(block), color = Muted, fontSize = 12.sp)
+                is BlockQuote -> Text("│ " + inlineMarkdown(block), color = Muted, fontSize = 12.sp)\n                is TableBlock -> MarkdownTable(block)
                 is ThematicBreak -> Text("────────────────────────", color = Border)
             }
             block = block.next
@@ -438,7 +438,34 @@ private fun MarkdownMessage(markdown: String, modifier: Modifier = Modifier) {
     }
 }
 @Composable
-private fun MarkdownList(list: ListBlock, ordered: Boolean) {
+@Composable
+private fun MarkdownTable(table: TableBlock) {
+    val tableRows = mutableListOf<List<String>>()
+    var section = table.firstChild
+    while (section != null) {
+        var row = section.firstChild
+        while (row != null) {
+            if (row is TableRow) {
+                val cells = mutableListOf<String>()
+                var cell = row.firstChild
+                while (cell != null) {
+                    if (cell is TableCell) cells.add(inlineMarkdown(cell).text)
+                    cell = cell.next
+                }
+                if (cells.isNotEmpty()) tableRows.add(cells)
+            }
+            row = row.next
+        }
+        section = section.next
+    }
+    Column(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(4.dp)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        tableRows.forEachIndexed { index, row ->
+            Text(row.joinToString("  |  "), color = if (index == 0) AccentSoft else Foreground, fontFamily = if (index == 0) FontFamily.SansSerif else FontFamily.Monospace, fontSize = 11.sp, fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal)
+            if (index == 0 && tableRows.size > 1) Text("────────────────────────────────", color = Border, fontSize = 10.sp)
+        }
+    }
+}
+\nprivate fun MarkdownList(list: ListBlock, ordered: Boolean) {
     var child = list.firstChild
     var index = 1
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
