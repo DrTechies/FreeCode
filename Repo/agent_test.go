@@ -52,3 +52,18 @@ func TestRenderMarkdownTerminalTablesAndTasks(t *testing.T) {
  got := renderMarkdownTerminal("| Model | Size |\n|---|---|\n| Llama | 3B |\n- [ ] Check\n- [x] Done\n[Docs](https://example.com)")
  for _, want := range []string{"Model", "Size", "Llama", "3B", "☐ Check", "☑ Done", "Docs", "https://example.com"} { if !strings.Contains(got, want) { t.Errorf("Markdown output missing %q: %s", want, got) } }
 }
+
+func TestNormalizeShellCommand(t *testing.T) {
+ cases := []struct{ in, want string }{
+  {"echo Hello World", "echo Hello World"},
+  {"```bash\necho Hello World\n```", "echo Hello World"},
+  {"```\npwd\n```", "pwd"},
+  {"```sh\nls -la\n```", "ls -la"},
+  {"  echo hi  ", "echo hi"},
+ }
+ for _, tc := range cases {
+  if got := normalizeShellCommand(tc.in); got != tc.want {
+   t.Errorf("normalizeShellCommand(%q) = %q, want %q", tc.in, got, tc.want)
+  }
+ }
+}
