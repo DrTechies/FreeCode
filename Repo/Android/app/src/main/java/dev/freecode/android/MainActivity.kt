@@ -45,7 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.launch\nimport kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private data class ChatItem(val role: String, val text: String)
-private data class Attachment(val name: String, val mime: String, val encoded: String?, val text: String?)
+private data class Attachment(val name: String, val mime: String, val encoded: String?, val text: String?)\nprivate data class ToolApproval(val name: String, val args: JSONObject, val decision: CompletableDeferred<Boolean>)
 
 @Composable
 private fun FreeCodeMobile() {
@@ -91,7 +91,7 @@ private fun FreeCodeMobile() {
     var voiceMode by remember { mutableStateOf(false) }
     var messages by remember { mutableStateOf(listOf<ChatItem>()) }
     var attachment by remember { mutableStateOf<Attachment?>(null) }
-    var pendingSpeech by remember { mutableStateOf("") }
+    var pendingSpeech by remember { mutableStateOf("") }\n    var pendingToolApproval by remember { mutableStateOf<ToolApproval?>(null) }
     val scope = rememberCoroutineScope()
     val client = remember { OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(180, TimeUnit.SECONDS).callTimeout(190, TimeUnit.SECONDS).build() }
     val tone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 35) }
@@ -149,36 +149,56 @@ private fun FreeCodeMobile() {
         scope.launch(Dispatchers.IO) {
             try {
                 val history = JSONArray()
-                history.put(JSONObject().put("role", "system").put("content", "You are FreeCode, a coding assistant in a touch-first app. Respond in the same language as the user, including fluent Arabic and correct Arabic script/RTL. Keep the chosen language consistent unless the user requests a change. Use clear Markdown for headings, lists, emphasis, code fences, links, and tables when helpful. Never reveal the underlying runtime model identifier. Never claim to use shell, device, or filesystem tools that are not actually available."))
-                val previous = messages.takeLast(24)
-                previous.forEach { item -> history.put(JSONObject().put("role", item.role).put("content", item.text)) }
+                history.put(JSONObject().put("role", "system").put("content", "You are FreeCode, a multilingual touch-first coding assistant. Reply in the same language and script as the user, including Arabic naturally. Use Markdown. Available tools are read_file, write_file, delete_file, list_files, and find_file, restricted to FreeCode's private workspace. Never use shell, Bash, PowerShell, or pretend to execute commands. Each tool call requires user approval."))
+                messages.takeLast(24).forEach { history.put(JSONObject().put("role", it.role).put("content", it.text)) }
                 val user = JSONObject().put("role", "user").put("content", prompt)
                 if (file?.encoded != null && file.mime.startsWith("image/")) user.put("images", JSONArray().put(file.encoded))
                 if (file?.text != null) user.put("content", prompt + "\n\nAttached file " + file.name + ":\n" + file.text)
                 history.put(user)
-                val payload = JSONObject().put("model", "freecode").put("stream", false).put("messages", history)
-                val request = Request.Builder().url(server.trimEnd('/') + "/api/chat")
-                    .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
-                client.newCall(request).execute().use { response ->
-                    val raw = response.body?.string().orEmpty()
-                    if (!response.isSuccessful) {
-                        val reason = when (response.code) {
-                            502, 503, 504 -> "backend cannot reach its local model service; check Ollama and the tunnel"
-                            else -> "server returned HTTP ${response.code}"
+                var finalReply = ""
+                for (round in 0 until 6) {
+                    val payload = JSONObject().put("model", "freecode").put("stream", false).put("messages", history).put("tools", androidToolSchemas()).put("tool_choice", "auto")
+                    val request = Request.Builder().url(server.trimEnd('/') + "/api/chat")
+                        .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
+                    val raw = client.newCall(request).execute().use { response ->
+                        val body = response.body?.string().orEmpty()
+                        if (!response.isSuccessful) {
+                            val reason = if (response.code in 502..504) "backend cannot reach its local model service; check Ollama and the tunnel" else "server returned HTTP ${response.code}"
+                            throw IllegalStateException(reason)
                         }
-                        throw IllegalStateException(reason)
+                        body
                     }
-                    val reply = JSONObject(raw).optJSONObject("message")?.optString("content").orEmpty().ifBlank { "The server returned an empty response." }
-                    withContext(Dispatchers.Main) {
-                        messages = messages + ChatItem("assistant", reply)
-                        status = "connected"
-                        busy = false
-                        tone.startTone(ToneGenerator.TONE_PROP_ACK, 90)
-                        if (voiceMode) tts.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "freecode-reply")
+                    val msg = JSONObject(raw).optJSONObject("message") ?: throw IllegalStateException("Malformed model response")
+                    history.put(msg)
+                    val calls = msg.optJSONArray("tool_calls")
+                    if (calls == null || calls.length() == 0) {
+                        finalReply = msg.optString("content").ifBlank { "The model returned an empty response." }
+                        break
                     }
+                    for (i in 0 until calls.length()) {
+                        val call = calls.optJSONObject(i) ?: continue
+                        val fn = call.optJSONObject("function") ?: continue
+                        val name = fn.optString("name")
+                        val args = fn.optJSONObject("arguments") ?: JSONObject()
+                        val approval = ToolApproval(name, args, CompletableDeferred())
+                        withContext(Dispatchers.Main) { pendingToolApproval = approval; status = "permission needed: $name" }
+                        val granted = approval.decision.await()
+                        withContext(Dispatchers.Main) { pendingToolApproval = null }
+                        val resultText = if (!granted) "Denied by user. Do not retry this tool without asking again." else executeAndroidTool(context, name, args)
+                        history.put(JSONObject().put("role", "tool").put("tool_name", name).put("content", resultText))
+                    }
+                }
+                if (finalReply.isBlank()) finalReply = "Tool-use limit reached. Please narrow the request."
+                withContext(Dispatchers.Main) {
+                    messages = messages + ChatItem("assistant", finalReply)
+                    status = "connected"
+                    busy = false
+                    tone.startTone(ToneGenerator.TONE_PROP_ACK, 90)
+                    if (voiceMode) tts.speak(finalReply, TextToSpeech.QUEUE_FLUSH, null, "freecode-reply")
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
+                    pendingToolApproval = null
                     messages = messages + ChatItem("assistant", "Connection error: ${e.message ?: "unknown error"}")
                     status = "offline"
                     busy = false
