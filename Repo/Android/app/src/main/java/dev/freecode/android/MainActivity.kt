@@ -349,6 +349,138 @@ private fun FreeCodeMobile() {
 }
 
 @Composable
+private fun androidToolSchemas(): JSONArray {
+    fun function(name: String, description: String, properties: JSONObject, required: JSONArray = JSONArray()): JSONObject {
+        val schema = JSONObject().put("type", "object").put("properties", properties).put("required", required)
+        return JSONObject().put("type", "function").put("function", JSONObject().put("name", name).put("description", description).put("parameters", schema))
+    }
+    fun string(description: String) = JSONObject().put("type", "string").put("description", description)
+    return JSONArray()
+        .put(function("read_file", "Read a UTF-8 text file from the private FreeCode workspace.", JSONObject().put("path", string("Relative workspace path")), JSONArray().put("path")))
+        .put(function("write_file", "Create or replace a text file in the private workspace.", JSONObject().put("path", string("Relative path")).put("content", string("File contents")), JSONArray().put("path").put("content")))
+        .put(function("delete_file", "Delete one file only, never directories.", JSONObject().put("path", string("Relative workspace path")), JSONArray().put("path")))
+        .put(function("list_files", "List files in a workspace folder.", JSONObject().put("path", string("Relative folder path; . means root"))))
+        .put(function("find_file", "Search workspace filenames and text content.", JSONObject().put("query", string("Search term")), JSONArray().put("query")))
+}
+private fun workspaceRoot(context: Context): java.io.File {
+    val root = java.io.File(context.filesDir, "freecode-workspace")
+    if (!root.exists()) root.mkdirs()
+    return root.canonicalFile
+}
+private fun workspacePath(context: Context, relative: String): java.io.File {
+    require(relative.isNotBlank() && !relative.startsWith("/") && !relative.contains("\\") && relative.split("/").none { it == ".." }) { "Invalid workspace path" }
+    val root = workspaceRoot(context)
+    val target = java.io.File(root, relative).canonicalFile
+    require(target.path == root.path || target.path.startsWith(root.path + java.io.File.separator)) { "Path outside workspace" }
+    require(!java.nio.file.Files.isSymbolicLink(target.toPath())) { "Symbolic links blocked" }
+    return target
+}
+private fun executeAndroidTool(context: Context, name: String, args: JSONObject): String = try {
+    when (name) {
+        "read_file" -> {
+            val file = workspacePath(context, args.optString("path"))
+            require(file.isFile) { "Not a file" }
+            require(file.length() <= 1_000_000) { "File is larger than 1 MB" }
+            file.readText(Charsets.UTF_8)
+        }
+        "write_file" -> {
+            val file = workspacePath(context, args.optString("path"))
+            require(args.optString("content").length <= 1_000_000) { "Content is larger than 1 MB" }
+            file.parentFile?.mkdirs()
+            file.writeText(args.optString("content"), Charsets.UTF_8)
+            "Wrote workspace file " + file.relativeTo(workspaceRoot(context)).path
+        }
+        "delete_file" -> {
+            val file = workspacePath(context, args.optString("path"))
+            require(file.isFile) { "Only individual files can be deleted; directory deletion is blocked." }
+            require(file.delete()) { "Delete failed" }
+            "Deleted file."
+        }
+        "list_files" -> {
+            val folder = workspacePath(context, args.optString("path", "."))
+            require(folder.isDirectory) { "Not a directory" }
+            folder.listFiles()?.sortedBy { it.name }?.take(200)?.joinToString("\n") { if (it.isDirectory) "[folder] ${it.name}" else "[file] ${it.name}" } ?: "(empty)"
+        }
+        "find_file" -> {
+            val query = args.optString("query").trim().lowercase()
+            require(query.isNotBlank()) { "Search query required" }
+            val root = workspaceRoot(context)
+            val found = mutableListOf<String>()
+            root.walkTopDown().maxDepth(5).filter { it.isFile && !java.nio.file.Files.isSymbolicLink(it.toPath()) }.take(500).forEach { file ->
+                if (file.name.lowercase().contains(query)) found.add(file.relativeTo(root).path + " [name]")
+                else if (file.length() <= 200_000) try { if (file.readText(Charsets.UTF_8).lowercase().contains(query)) found.add(file.relativeTo(root).path + " [content]") } catch (_: Exception) {}
+            }
+            found.take(40).joinToString("\n").ifBlank { "No matches." }
+        }
+        else -> "ERROR: tool not supported"
+    }
+} catch (e: Exception) { "ERROR: ${e.message ?: e.javaClass.simpleName}" }
+
+@Composable
+private fun MarkdownMessage(markdown: String, modifier: Modifier = Modifier) {
+    val parser = remember { Parser.builder().build() }
+    val document = remember(markdown) { parser.parse(markdown) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        var block = document.firstChild
+        while (block != null) {
+            when (block) {
+                is Heading -> Text(inlineMarkdown(block), color = AccentSoft, fontSize = when(block.level) { 1 -> 18.sp; 2 -> 16.sp; else -> 14.sp }, fontWeight = FontWeight.Bold)
+                is Paragraph -> Text(inlineMarkdown(block), color = Foreground, fontSize = 13.sp, lineHeight = 19.sp)
+                is FencedCodeBlock -> Text(block.literal.trimEnd(), color = AccentSoft, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().background(Card, RoundedCornerShape(5.dp)).padding(8.dp))
+                is IndentedCodeBlock -> Text(block.literal.trimEnd(), color = AccentSoft, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().background(Card, RoundedCornerShape(5.dp)).padding(8.dp))
+                is BulletList -> MarkdownList(block, false)
+                is OrderedList -> MarkdownList(block, true)
+                is BlockQuote -> Text("│ " + inlineMarkdown(block), color = Muted, fontSize = 12.sp)
+                is ThematicBreak -> Text("────────────────────────", color = Border)
+            }
+            block = block.next
+        }
+    }
+}
+@Composable
+private fun MarkdownList(list: ListBlock, ordered: Boolean) {
+    var child = list.firstChild
+    var index = 1
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        while (child != null) {
+            if (child is ListItem) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    Text(if (ordered) "$index." else "•", color = AccentSoft, fontSize = 13.sp, modifier = Modifier.width(22.dp))
+                    Column(Modifier.weight(1f)) {
+                        var itemBlock = child.firstChild
+                        while (itemBlock != null) {
+                            when (itemBlock) {
+                                is Paragraph -> Text(inlineMarkdown(itemBlock), color = Foreground, fontSize = 13.sp, lineHeight = 19.sp)
+                                is FencedCodeBlock -> Text(itemBlock.literal.trimEnd(), color = AccentSoft, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.background(Card).padding(6.dp))
+                            }
+                            itemBlock = itemBlock.next
+                        }
+                    }
+                }
+                index++
+            }
+            child = child.next
+        }
+    }
+}
+private fun inlineMarkdown(node: Node): AnnotatedString = buildAnnotatedString {
+    fun walk(n: Node) {
+        var child = n.firstChild
+        while (child != null) {
+            when (child) {
+                is MdText -> append(child.literal)
+                is Code -> withStyle(SpanStyle(color = AccentSoft, fontFamily = FontFamily.Monospace, background = Card)) { append(child.literal) }
+                is StrongEmphasis -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { walk(child) }
+                is Emphasis -> withStyle(SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)) { walk(child) }
+                is Link -> withStyle(SpanStyle(color = AccentSoft, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)) { walk(child) }
+                is SoftLineBreak, is HardLineBreak -> append("\n")
+                else -> walk(child)
+            }
+            child = child.next
+        }
+    }
+    walk(node)
+}
 private fun TerminalField(label: String, value: String, onValue: (String) -> Unit, hint: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("| $label", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
