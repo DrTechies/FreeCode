@@ -164,6 +164,7 @@ private fun FreeCodeMobile() {
             status = "configure server address"
             return
         }
+        val previousMessages = messages.takeLast(24)
         val file = attachment
         attachment = null
         draft = ""
