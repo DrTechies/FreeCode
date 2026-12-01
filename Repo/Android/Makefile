@@ -5,6 +5,6 @@ build:
 debug:
 	gradle assembleDebug
 install:
-	gradle installDebug
+	gradle installRelease
 clean:
 	gradle clean
