@@ -97,7 +97,8 @@ class MainActivity : ComponentActivity() {
 }
 
 private data class ChatItem(val role: String, val text: String)
-private data class Attachment(val name: String, val mime: String, val encoded: String?, val text: String?)\nprivate data class ToolApproval(val name: String, val args: JSONObject, val decision: CompletableDeferred<Boolean>)
+private data class Attachment(val name: String, val mime: String, val encoded: String?, val text: String?)
+private data class ToolApproval(val name: String, val args: JSONObject, val decision: CompletableDeferred<Boolean>)
 
 @Composable
 private fun FreeCodeMobile() {
@@ -113,7 +114,8 @@ private fun FreeCodeMobile() {
     var voiceMode by remember { mutableStateOf(false) }
     var messages by remember { mutableStateOf(listOf<ChatItem>()) }
     var attachment by remember { mutableStateOf<Attachment?>(null) }
-    var pendingSpeech by remember { mutableStateOf("") }\n    var pendingToolApproval by remember { mutableStateOf<ToolApproval?>(null) }
+    var pendingSpeech by remember { mutableStateOf("") }
+    var pendingToolApproval by remember { mutableStateOf<ToolApproval?>(null) }
     val scope = rememberCoroutineScope()
     val client = remember { OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(180, TimeUnit.SECONDS).callTimeout(190, TimeUnit.SECONDS).build() }
     val tone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 35) }
