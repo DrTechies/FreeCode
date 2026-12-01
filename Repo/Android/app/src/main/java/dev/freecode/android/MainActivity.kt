@@ -375,7 +375,6 @@ private fun FreeCodeMobile() {
     }
 }
 
-@Composable
 private fun androidToolSchemas(): JSONArray {
     fun function(name: String, description: String, properties: JSONObject, required: JSONArray = JSONArray()): JSONObject {
         val schema = JSONObject().put("type", "object").put("properties", properties).put("required", required)
@@ -537,6 +536,7 @@ private fun inlineMarkdown(node: Node): AnnotatedString = buildAnnotatedString {
     }
     walk(node)
 }
+@Composable
 private fun TerminalField(label: String, value: String, onValue: (String) -> Unit, hint: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("| $label", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
