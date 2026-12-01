@@ -438,7 +438,8 @@ private fun MarkdownMessage(markdown: String, modifier: Modifier = Modifier) {
                 is IndentedCodeBlock -> Text(block.literal.trimEnd(), color = AccentSoft, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().background(Card, RoundedCornerShape(5.dp)).padding(8.dp))
                 is BulletList -> MarkdownList(block, false)
                 is OrderedList -> MarkdownList(block, true)
-                is BlockQuote -> Text("│ " + inlineMarkdown(block), color = Muted, fontSize = 12.sp)\n                is TableBlock -> MarkdownTable(block)
+                is BlockQuote -> Text("│ " + inlineMarkdown(block), color = Muted, fontSize = 12.sp)
+                is TableBlock -> MarkdownTable(block)
                 is ThematicBreak -> Text("────────────────────────", color = Border)
             }
             block = block.next
