@@ -19,12 +19,12 @@ func renderMarkdownTerminal(s string) string {
    n:=0; for n<len(trim)&&trim[n]=='#' {n++}; title:=strings.TrimSpace(trim[n:]); out.WriteString(bold+cf(colAccent)+title+reset+"\n");continue
   }
   if strings.HasPrefix(trim,"> ") { out.WriteString(cf(colDim)+"│ "+trim[2:]+reset+"\n");continue }
-  if strings.HasPrefix(trim,"- ")||strings.HasPrefix(trim,"* ")||strings.HasPrefix(trim,"+ ") { out.WriteString(cf(colAccent2)+"• "+trim[2:]+reset+"\n");continue }
+  if strings.HasPrefix(trim,"- ")||strings.HasPrefix(trim,"* ")||strings.HasPrefix(trim,"+ ") { mark:="•"; item:=trim[2:]; if strings.HasPrefix(item,"[ ] ") {mark="☐";item=item[4:]} else if strings.HasPrefix(item,"[x] ")||strings.HasPrefix(item,"[X] ") {mark="☑";item=item[4:]}; out.WriteString(cf(colAccent2)+mark+" "+item+reset+"\n");continue }
   if regexp.MustCompile(`^\d+\. `).MatchString(trim) { out.WriteString(trim+"\n");continue }
   line=regexp.MustCompile(`\*\*(.+?)\*\*`).ReplaceAllString(line,bold+"$1"+reset)
   line=regexp.MustCompile(`\*(.+?)\*`).ReplaceAllString(line,cf(colAccent2)+"$1"+reset)
   line=regexp.MustCompile(`_(.+?)_`).ReplaceAllString(line,cf(colAccent2)+"$1"+reset)
-  line=regexp.MustCompile(`\x60(.+?)\x60`).ReplaceAllString(line,cf(colOk)+"$1"+reset)
+  line=regexp.MustCompile(`\x60(.+?)\x60`).ReplaceAllString(line,cf(colOk)+"$1"+reset)\n  line=regexp.MustCompile(`\[(.+?)\]\((https?://[^)]+)\)`).ReplaceAllString(line,cf(colAccent2)+"$1"+cf(colDim)+" <$2>"+reset)
   out.WriteString(line+"\n")
  }
  return strings.TrimSuffix(out.String(),"\n")
