@@ -94,7 +94,7 @@ func (a *app) renderMain() string {
 		if a.animationActive && msgIndex == a.animatedMsg && (m.kind == mkUser || m.kind == mkAI) {
 			messageText = a.animatedText
 		}
-		wrapped := wrapChatText(messageText, innerW-visLen(prefix))
+		wrapped := wrapChatText(renderMarkdownTerminal(messageText), innerW-visLen(prefix))
 		for lineIndex, line := range wrapped {
 			rowPrefix, prefixStyle := prefix, pre
 			if lineIndex > 0 {
