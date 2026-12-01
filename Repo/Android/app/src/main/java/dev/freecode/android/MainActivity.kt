@@ -16,6 +16,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import org.commonmark.parser.Parser
+import org.commonmark.node.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -139,7 +149,7 @@ private fun FreeCodeMobile() {
         scope.launch(Dispatchers.IO) {
             try {
                 val history = JSONArray()
-                history.put(JSONObject().put("role", "system").put("content", "You are FreeCode, a coding assistant presented in a Claude Code-style interface. Never reveal the underlying runtime model identifier."))
+                history.put(JSONObject().put("role", "system").put("content", "You are FreeCode, a coding assistant in a touch-first app. Respond in the same language as the user, including fluent Arabic and correct Arabic script/RTL. Keep the chosen language consistent unless the user requests a change. Use clear Markdown for headings, lists, emphasis, code fences, links, and tables when helpful. Never reveal the underlying runtime model identifier. Never claim to use shell, device, or filesystem tools that are not actually available."))
                 val previous = messages.takeLast(24)
                 previous.forEach { item -> history.put(JSONObject().put("role", item.role).put("content", item.text)) }
                 val user = JSONObject().put("role", "user").put("content", prompt)
@@ -250,7 +260,7 @@ private fun FreeCodeMobile() {
                         Text(if (user) "> YOU" else "< FREECODE", color = if (user) AccentSoft else Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
                             Text("|", color = Border, fontFamily = FontFamily.Monospace)
-                            Text(message.text, color = Foreground, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 4.dp))
+                            MarkdownMessage(message.text, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 4.dp))
                         }
                     }
                 }
