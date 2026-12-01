@@ -447,7 +447,6 @@ private fun MarkdownMessage(markdown: String, modifier: Modifier = Modifier) {
     }
 }
 @Composable
-@Composable
 private fun MarkdownTable(table: TableBlock) {
     val tableRows = mutableListOf<List<String>>()
     var section = table.firstChild
@@ -474,7 +473,9 @@ private fun MarkdownTable(table: TableBlock) {
         }
     }
 }
-\nprivate fun MarkdownList(list: ListBlock, ordered: Boolean) {
+
+@Composable
+private fun MarkdownList(list: ListBlock, ordered: Boolean) {
     var child = list.firstChild
     var index = 1
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
