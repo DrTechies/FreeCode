@@ -1,4 +1,4 @@
-name: Build FreeCode Android APK
+name: Build FreeCode Android Release
 
 on:
   push:
@@ -13,11 +13,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: freecode-android-${{ github.ref }}
+  group: freecode-android-release-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-apk:
+  build-release:
     runs-on: ubuntu-latest
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -25,69 +25,47 @@ jobs:
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Prepare stable release signing key
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Use configured release signing key
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' && env.ANDROID_STORE_PASSWORD != '' }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freecode-release.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/freecode-release.jks" >> "$GITHUB_ENV"
-      - name: Build signed release APK
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' && env.ANDROID_STORE_PASSWORD != '' }}
+      - name: Generate temporary signing key for CI artifact
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == '' || env.ANDROID_STORE_PASSWORD == '' }}
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/freecode-ci.jks" -alias freecode -keyalg RSA -keysize 2048 -validity 3650 -storepass freecode-ci-temp -keypass freecode-ci-temp -dname "CN=FreeCode CI, OU=Build, O=FreeCode, L=CI, S=CI, C=US"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/freecode-ci.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_STORE_PASSWORD=freecode-ci-temp" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=freecode" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=freecode-ci-temp" >> "$GITHUB_ENV"
+      - name: Build installable release APK
         working-directory: Repo/Android
         run: gradle --no-daemon assembleRelease
-      - name: Build debug APK fallback
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == '' || env.ANDROID_STORE_PASSWORD == '' }}
-        working-directory: Repo/Android
-        run: gradle --no-daemon assembleDebug
-      - name: Upload signed APK
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' && env.ANDROID_STORE_PASSWORD != '' }}
+      - name: Upload app-release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FreeCode-Android-release-apk
+          name: FreeCode-Android-app-release
           path: Repo/Android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
-      - name: Upload debug APK
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == '' || env.ANDROID_STORE_PASSWORD == '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: FreeCode-Android-debug-apk
-          path: Repo/Android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish signed installable APK
-        if: ${{ github.event_name != 'pull_request' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' && env.ANDROID_STORE_PASSWORD != '' }}
+      - name: Publish rolling Android release
+        if: ${{ github.event_name != 'pull_request' }}
         uses: ncipollo/release-action@v1
         with:
           tag: android-latest
-          name: FreeCode Android (signed release)
+          name: FreeCode Android (app-release)
           prerelease: true
           allowUpdates: true
           removeArtifacts: true
           replacesArtifacts: true
           artifacts: Repo/Android/app/build/outputs/apk/release/app-release.apk
-          artifactContentType: application/vnd.android.package-archive
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish debug installable APK
-        if: ${{ github.event_name != 'pull_request' && (env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == '' || env.ANDROID_STORE_PASSWORD == '') }}
-        uses: ncipollo/release-action@v1
-        with:
-          tag: android-latest
-          name: FreeCode Android (debug build - signing setup required)
-          prerelease: true
-          allowUpdates: true
-          removeArtifacts: true
-          replacesArtifacts: true
-          artifacts: Repo/Android/app/build/outputs/apk/debug/app-debug.apk
           artifactContentType: application/vnd.android.package-archive
           token: ${{ secrets.GITHUB_TOKEN }}
