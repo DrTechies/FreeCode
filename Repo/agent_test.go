@@ -47,3 +47,8 @@ func TestRenderMarkdownTerminal(t *testing.T) {
  got := renderMarkdownTerminal(input)
  for _, want := range []string{"Heading", "• item", "bold", "code", "x := 1", "code"} { if !strings.Contains(got, want) { t.Errorf("render missing %q: %s", want, got) } }
 }
+
+func TestRenderMarkdownTerminalTablesAndTasks(t *testing.T) {
+ got := renderMarkdownTerminal("| Model | Size |\n|---|---|\n| Llama | 3B |\n- [ ] Check\n- [x] Done\n[Docs](https://example.com)")
+ for _, want := range []string{"Model", "Size", "Llama", "3B", "☐ Check", "☑ Done", "Docs", "https://example.com"} { if !strings.Contains(got, want) { t.Errorf("Markdown output missing %q: %s", want, got) } }
+}
