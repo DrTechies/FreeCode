@@ -79,5 +79,6 @@ func normalizeShellCommand(command string) string {
  }
  return strings.TrimSpace(command)
 }
-\nfunc intArg(m map[string]any,k string,d int)int{if v,ok:=m[k].(float64);ok{return int(v)};return d}
+
+func intArg(m map[string]any,k string,d int)int{if v,ok:=m[k].(float64);ok{return int(v)};return d}
 func toolSchemasForPrompt() string {b,_:=json.Marshal(toolDefs());return string(b)}
