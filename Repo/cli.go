@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"bufio"
+	"time"
 	"fmt"
 	"os"
 	"os/exec"
@@ -19,58 +21,30 @@ func runCLI(args []string) (bool, int) {
 
 	switch args[0] {
 	case "pull":
-		if len(args) != 1 {
-			fmt.Fprintln(os.Stderr, "usage: freecode pull")
-			return true, 2
-		}
-		if err := pullSource(); err != nil {
-			fmt.Fprintln(os.Stderr, "[freecode] pull failed:", err)
-			return true, 1
-		}
+		if len(args) != 1 { fmt.Fprintln(os.Stderr, "usage: freecode pull"); return true, 2 }
+		if err := pullSource(); err != nil { fmt.Fprintln(os.Stderr, "[freecode] pull failed:", err); return true, 1 }
 		return true, 0
-
-	case "upgrade":
-		if len(args) == 2 && args[1] == "--automatic" {
-			fmt.Println("[freecode] step 1/3: pulling latest source")
-			if err := pullSource(); err != nil {
-				fmt.Fprintln(os.Stderr, "[freecode] automatic upgrade stopped:", err)
-				return true, 1
-			}
-			fmt.Println("[freecode] step 2/3: building upgrade candidate")
-			if err := buildUpgrade(); err != nil {
-				fmt.Fprintln(os.Stderr, "[freecode] automatic upgrade stopped:", err)
-				return true, 1
-			}
-			fmt.Println("[freecode] step 3/3: confirming and installing upgrade")
-			if err := confirmUpgrade(); err != nil {
-				fmt.Fprintln(os.Stderr, "[freecode] automatic upgrade stopped:", err)
-				return true, 1
-			}
-			fmt.Println("[freecode] automatic upgrade complete.")
-			return true, 0
-		}
-
-		if len(args) == 2 && args[1] == "--confirm" {
-			if err := confirmUpgrade(); err != nil {
-				fmt.Fprintln(os.Stderr, "[freecode] confirmation failed:", err)
-				return true, 1
-			}
-			return true, 0
-		}
-
-		if len(args) != 1 {
-			fmt.Fprintln(os.Stderr, "usage: freecode upgrade [--confirm|--automatic]")
-			return true, 2
-		}
-		if err := buildUpgrade(); err != nil {
-			fmt.Fprintln(os.Stderr, "[freecode] upgrade failed:", err)
-			return true, 1
-		}
+	case "update", "upgrade":
+		if len(args) != 1 { fmt.Fprintln(os.Stderr, "usage: freecode update|upgrade"); return true, 2 }
+		if err := buildUpgrade(); err != nil { fmt.Fprintln(os.Stderr, "[freecode] update failed:", err); return true, 1 }
+		if err := confirmUpgrade(); err != nil { fmt.Fprintln(os.Stderr, "[freecode] install failed:", err); return true, 1 }
 		return true, 0
+	case "uupdate", "uupgrade":
+		if len(args) != 1 { fmt.Fprintln(os.Stderr, "usage: freecode uupdate|uupgrade"); return true, 2 }
+		if err := pullSource(); err != nil { fmt.Fprintln(os.Stderr, "[freecode] pull failed:", err); return true, 1 }
+		if err := buildUpgrade(); err != nil { fmt.Fprintln(os.Stderr, "[freecode] build failed:", err); return true, 1 }
+		if err := confirmUpgrade(); err != nil { fmt.Fprintln(os.Stderr, "[freecode] install failed:", err); return true, 1 }
+		return true, 0
+	case "check":
+		if len(args) != 1 { fmt.Fprintln(os.Stderr, "usage: freecode check"); return true, 2 }
+		if err := checkSourceUpdate(); err != nil { fmt.Fprintln(os.Stderr, "[freecode] check failed:", err); return true, 1 }
+		return true, 0
+	case "live-updates":
+		if len(args) != 1 { fmt.Fprintln(os.Stderr, "usage: freecode live-updates"); return true, 2 }
+		return true, runLiveUpdates()
 	default:
 		return false, 0
 	}
-}
 
 func sourceRef() string {
 	ref := strings.TrimSpace(os.Getenv("FREECODE_SOURCE_REF"))
@@ -268,3 +242,73 @@ func scheduleWindowsInstall(stage, exe string) error {
 	return nil
 }
 
+
+func updateLogPath() (string, error) {
+ dir, err := freecodeDataDir()
+ if err != nil { return "", err }
+ if err := os.MkdirAll(dir, 0700); err != nil { return "", err }
+ return filepath.Join(dir, "update-check.log"), nil
+}
+
+func logUpdateCheck(message string) error {
+ path, err := updateLogPath(); if err != nil { return err }
+ f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600); if err != nil { return err }
+ defer f.Close()
+ _, err = fmt.Fprintf(f, "%s %s\\n", time.Now().Format(time.RFC3339), message)
+ return err
+}
+
+func checkSourceUpdate() error {
+ checkout, err := sourceCheckout(); if err != nil { return err }
+ if _, err := os.Stat(filepath.Join(checkout, ".git")); err != nil { return fmt.Errorf("source checkout not found; run 'freecode pull' first") }
+ cmd := exec.Command("git", "ls-remote", sourceURL(), "refs/heads/"+sourceRef())
+ out, err := cmd.Output(); if err != nil { return err }
+ remote := strings.Fields(string(out)); if len(remote) == 0 { return fmt.Errorf("could not find remote branch %s", sourceRef()) }
+ headCmd := exec.Command("git", "-C", checkout, "rev-parse", "HEAD")
+ headOut, err := headCmd.Output(); if err != nil { return err }
+ local := strings.TrimSpace(string(headOut))
+ message := "up to date ("+local[:minInt(len(local), 12)]+")"
+ if remote[0] != local { message = "update available: "+remote[0][:minInt(len(remote[0]), 12)] }
+ if err := logUpdateCheck(message); err != nil { return err }
+ fmt.Println("[freecode] "+message)
+ return nil
+}
+
+func minInt(a,b int) int { if a < b { return a }; return b }
+
+func runLiveUpdates() int {
+ fmt.Println("Would you like to auto-update everytime a new release drops? This may cause session data loss sometimes.")
+ fmt.Println()
+ fmt.Println("[  Yes  ]  |  [  No  ]")
+ fmt.Println("Use < and > to select, then press Enter.")
+ selected := 0
+ reader := bufio.NewReader(os.Stdin)
+ for {
+  fmt.Printf("\\r[ %s ]  |  [ %s ]", map[bool]string{true:"Yes",false:"  Yes  "}[selected==0], map[bool]string{true:"No",false:"  No  "}[selected==1])
+  b, err := reader.ReadByte(); if err != nil { fmt.Println(); fmt.Fprintln(os.Stderr, "[freecode] input failed:", err); return 1 }
+  if b == '<' { selected = 0 } else if b == '>' { selected = 1 } else if b == '\\n' || b == '\\r' { break }
+ }
+ fmt.Println()
+ if selected == 1 { fmt.Println("Live Updates Cancelled"); return 0 }
+ fmt.Println("[freecode] Live Updates enabled. Checking every 60 seconds. Press Ctrl+C to stop.")
+ ticker := time.NewTicker(60*time.Second); defer ticker.Stop()
+ for {
+  if err := checkAndInstallLiveUpdate(); err != nil { fmt.Fprintln(os.Stderr, "[freecode] live update check:", err) }
+  <-ticker.C
+ }
+}
+
+func checkAndInstallLiveUpdate() error {
+ checkout, err := sourceCheckout(); if err != nil { return err }
+ if _, err := os.Stat(filepath.Join(checkout, ".git")); err != nil { return fmt.Errorf("source checkout not found; run 'freecode pull' first") }
+ cmd := exec.Command("git", "ls-remote", sourceURL(), "refs/heads/"+sourceRef())
+ out, err := cmd.Output(); if err != nil { return err }
+ fields := strings.Fields(string(out)); if len(fields)==0 { return fmt.Errorf("remote branch not found") }
+ head, err := exec.Command("git","-C",checkout,"rev-parse","HEAD").Output(); if err != nil { return err }
+ if fields[0] == strings.TrimSpace(string(head)) { return logUpdateCheck("live update: no changes") }
+ fmt.Println("[freecode] new update found; pulling and installing")
+ if err := pullSource(); err != nil { return err }
+ if err := buildUpgrade(); err != nil { return err }
+ if err := confirmUpgrade(); err != nil { return err }
+ return logUpdateCheck("live update installed: "+fields[0])
+}
