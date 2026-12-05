@@ -33,7 +33,10 @@ func loadAgentScaffold() {
 		b, err := embeddedAgentFiles.ReadFile(embeddedPath)
 		if err != nil { continue }
 		// A deliberately installed sidecar can override the embedded schema.
-		if external, err := os.ReadFile(sidecarPath(filepath.Join("agent", "tools", name))); err == nil { b = external }
+		if external, err := os.ReadFile(sidecarPath(filepath.Join("agent", "tools", name))); err == nil {
+			var override toolSpec
+			if json.Unmarshal(external, &override) == nil && override.Name != "" { b = external }
+		}
 		var spec toolSpec
 		if json.Unmarshal(b, &spec) == nil && spec.Name != "" { loadedTools = append(loadedTools, spec) }
 	}
