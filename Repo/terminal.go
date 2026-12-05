@@ -109,3 +109,28 @@ func parseTextToolCall(content string) (string, map[string]any, bool) {
 	}
 	return "", nil, false
 }
+
+func TestParseTextToolCall(t *testing.T) {
+	loadedTools = []toolSpec{{Name: "bash"}}
+	cases := []string{
+		`{"name":"bash","parameters":{"command":"echo hello"}}`,
+		"```json\n{\"name\":\"bash\",\"parameters\":{\"command\":\"pwd\"}}\n```",
+		`{"name":"bash","arguments":{"command":"pwd"}}`,
+	}
+	for _, input := range cases {
+		name, args, ok := parseTextToolCall(input)
+		if !ok || name != "bash" || args["command"] == nil {
+			t.Errorf("failed to parse tool call %q: name=%q args=%v ok=%v", input, name, args, ok)
+		}
+	}
+}
+func TestParseTextToolCallRejectsProseAndUnknownTools(t *testing.T) {
+	loadedTools = []toolSpec{{Name: "bash"}}
+	for _, input := range []string{
+		`Here is a call: {"name":"bash","parameters":{"command":"pwd"}}`,
+		`{"name":"not_registered","parameters":{}}`,
+		`{"name":"bash","parameters":"not an object"}`,
+	} {
+		if _, _, ok := parseTextToolCall(input); ok { t.Errorf("unexpectedly accepted %q", input) }
+	}
+}
