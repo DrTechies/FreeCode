@@ -1,11 +1,18 @@
 package main
 
 import (
+	"embed"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
 )
+
+// Keep the agent functional when the binary is installed without its source
+// sidecar directory. Local sidecar files may override these defaults.
+//go:embed agent/tools/*.json agent/prompts/*.xml
+var embeddedAgentFiles embed.FS
 
 type toolSpec struct {
 	Name        string          `json:"name"`
@@ -16,37 +23,28 @@ type toolSpec struct {
 var loadedTools []toolSpec
 var loadedPrompts = map[string]string{}
 
-// Load tool schemas for the read-only reference panel and prompt documents
-// for the conversational backend. The schemas are not executable tools.
 func loadAgentScaffold() {
-	toolsDir := sidecarPath(filepath.Join("agent", "tools"))
-	if ents, err := os.ReadDir(toolsDir); err == nil {
-		for _, e := range ents {
-			if e.IsDir() || filepath.Ext(e.Name()) != ".json" {
-				continue
-			}
-			b, err := os.ReadFile(filepath.Join(toolsDir, e.Name()))
-			if err != nil {
-				continue
-			}
-			var ts toolSpec
-			if json.Unmarshal(b, &ts) == nil && ts.Name != "" {
-				loadedTools = append(loadedTools, ts)
-			}
-		}
+	loadedTools = nil
+	loadedPrompts = map[string]string{}
+
+	toolFiles, _ := fs.Glob(embeddedAgentFiles, "agent/tools/*.json")
+	for _, embeddedPath := range toolFiles {
+		name := filepath.Base(embeddedPath)
+		b, err := embeddedAgentFiles.ReadFile(embeddedPath)
+		if err != nil { continue }
+		// A deliberately installed sidecar can override the embedded schema.
+		if external, err := os.ReadFile(sidecarPath(filepath.Join("agent", "tools", name))); err == nil { b = external }
+		var spec toolSpec
+		if json.Unmarshal(b, &spec) == nil && spec.Name != "" { loadedTools = append(loadedTools, spec) }
 	}
 
-	promptsDir := sidecarPath(filepath.Join("agent", "prompts"))
-	if ents, err := os.ReadDir(promptsDir); err == nil {
-		for _, e := range ents {
-			if e.IsDir() || filepath.Ext(e.Name()) != ".xml" {
-				continue
-			}
-			b, err := os.ReadFile(filepath.Join(promptsDir, e.Name()))
-			if err == nil {
-				loadedPrompts[e.Name()] = string(b)
-			}
-		}
+	promptFiles, _ := fs.Glob(embeddedAgentFiles, "agent/prompts/*.xml")
+	for _, embeddedPath := range promptFiles {
+		name := filepath.Base(embeddedPath)
+		b, err := embeddedAgentFiles.ReadFile(embeddedPath)
+		if err != nil { continue }
+		if external, err := os.ReadFile(sidecarPath(filepath.Join("agent", "prompts", name))); err == nil { b = external }
+		loadedPrompts[name] = string(b)
 	}
 	logTool("scaffold.load", "", "tools="+strconv.Itoa(len(loadedTools))+" prompts="+strconv.Itoa(len(loadedPrompts)))
 }
@@ -58,10 +56,6 @@ func (a *app) openTools() {
 
 func (a *app) toolsMove(d int) {
 	a.toolSel += d
-	if a.toolSel < 0 {
-		a.toolSel = 0
-	}
-	if a.toolSel >= len(loadedTools) {
-		a.toolSel = len(loadedTools) - 1
-	}
+	if a.toolSel < 0 { a.toolSel = 0 }
+	if a.toolSel >= len(loadedTools) { a.toolSel = len(loadedTools)-1 }
 }
