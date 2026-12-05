@@ -101,3 +101,13 @@ func TestExecuteToolBashCapturesExitCode(t *testing.T) {
 		t.Fatalf("expected real output and exit code, got %q", out)
 	}
 }
+
+func TestLoadAgentScaffoldHasEmbeddedTools(t *testing.T) {
+	loadAgentScaffold()
+	if !toolAllowed("bash") {
+		t.Fatal("embedded bash tool was not registered")
+	}
+	if len(loadedTools) < 5 {
+		t.Fatalf("expected embedded tool definitions, got %d", len(loadedTools))
+	}
+}
