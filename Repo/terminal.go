@@ -78,3 +78,34 @@ func toolCommand(name string, args map[string]any) string {
 	if err != nil { return fmt.Sprint(args) }
 	return string(b)
 }
+
+
+// parseTextToolCall handles models that emit a complete tool envelope as
+// ordinary assistant text instead of Ollama's structured tool_calls field.
+// Only a whole JSON object (optionally inside one JSON code fence) is accepted.
+func parseTextToolCall(content string) (string, map[string]any, bool) {
+	raw := strings.TrimSpace(content)
+	if strings.HasPrefix(raw, "```") {
+		lines := strings.Split(raw, "\n")
+		if len(lines) < 3 || !strings.HasPrefix(strings.TrimSpace(lines[0]), "```") || strings.TrimSpace(lines[len(lines)-1]) != "```" {
+			return "", nil, false
+		}
+		raw = strings.TrimSpace(strings.Join(lines[1:len(lines)-1], "\n"))
+	}
+	if !strings.HasPrefix(raw, "{") || !strings.HasSuffix(raw, "}") { return "", nil, false }
+	var envelope struct {
+		Name string `json:"name"`
+		Parameters map[string]any `json:"parameters"`
+		Arguments map[string]any `json:"arguments"`
+	}
+	if err := json.Unmarshal([]byte(raw), &envelope); err != nil { return "", nil, false }
+	name := strings.TrimSpace(envelope.Name)
+	if name == "" { return "", nil, false }
+	args := envelope.Parameters
+	if args == nil { args = envelope.Arguments }
+	if args == nil { args = map[string]any{} }
+	for _, spec := range loadedTools {
+		if spec.Name == name { return name, args, true }
+	}
+	return "", nil, false
+}
