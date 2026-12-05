@@ -92,7 +92,7 @@ func (a *app) runAgent(){
    a.agentError(fmt.Sprintf("FreeCode backend connection failed: %v. Check the API tunnel or set FREECODE_OLLAMA_URL to another Ollama-compatible endpoint.",err));return
   }
   body,err:=io.ReadAll(io.LimitReader(resp.Body,8<<20));resp.Body.Close();elapsed:=time.Since(started)
-  statusLine:=fmt.Sprintf("HTTP\\%d",resp.StatusCode)
+  statusLine:=fmt.Sprintf("HTTP %d",resp.StatusCode)
   if err!=nil{appendRequestLog(fmt.Sprintf("%s\nMODEL: %s\nURL: %s\nU: %s\nREQUEST JSON: %s\nERROR reading response: %v\nDURATION: %s",statusLine,model,ollamaEndpoint(),latestUserPrompt(history),string(payload),err,elapsed));a.agentError(err.Error());return}
   var result ollamaChatResponse
   decodeErr:=json.Unmarshal(body,&result)
