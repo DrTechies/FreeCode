@@ -64,6 +64,7 @@ func (t *term) readKey() string {
 	case 1: return "ctrl+a"
 	case 21: return "ctrl+u"
 	case 18: return "ctrl+r"
+	case 20: return "ctrl+t"
 	case 22: return "ctrl+v"
 	}
 	if b >= 32 && b < 127 { return string(rune(b)) }
