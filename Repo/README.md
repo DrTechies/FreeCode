@@ -20,7 +20,7 @@ $env:FREECODE_OLLAMA_URL = "https://YOUR-CURRENT-PUBLIC-HTTPS-ADDRESS"
 freecode.exe
 ```
 
-The client automatically sends requests to `/api/chat`. No API key, token, sign-in, or provider credential is used. Leave the URL setting blank to use Ollama on the same computer instead.
+The client automatically sends requests to `/api/chat`. No API key, token, sign-in, or provider credential is used. The built-in ngrok endpoint is used when no override is set. To use Ollama on the same computer instead, launch `freecode -l <installed-model>`.
 
 The ngrok command for this configured endpoint is `ngrok http --host-header=rewrite 11434`. Keep the tunnel running while using FreeCode.
 
