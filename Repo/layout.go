@@ -179,6 +179,7 @@ func (a *app) renderMain() string {
 	if a.dsOpen { b.WriteString(a.renderDS()) }
 	if a.plugOpen { b.WriteString(a.renderPlugins()) }
 	if a.toolsOpen { b.WriteString(a.renderTools()) }
+	if a.terminalOpen { b.WriteString(a.renderTerminal()) }
 	return b.String()
 }
 
