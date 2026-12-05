@@ -49,19 +49,22 @@ func main() {
 	draw(a)
 	for !a.quit {
 		k := t.readKey()
+
+		// Terminal emulators can change the current pane size when another
+		// terminal/tab/split is opened or closed. Poll even while no key is
+		// pressed so the TUI both shrinks and restores immediately.
+		resized := syncTerminalSize(a)
 		if k == "" {
-			if a.scr == scrSplash {
-				a.frame++
+			if resized || a.scr == scrSplash {
+				if a.scr == scrSplash { a.frame++ }
 				draw(a)
 			}
 			continue
 		}
+
 		handleKey(a, k)
-		if a.quit {
-			break
-		}
-		w, h = t.size()
-		a.w, a.h = w, h
+		if a.quit { break }
+		syncTerminalSize(a)
 		draw(a)
 	}
 	if a.voice != nil && a.voice.ok {
@@ -313,4 +316,14 @@ func (a *app) voiceCall() {
 		}
 	}
 	logTool("voice.call", "speaking agent response", "done")
+}
+
+ 
+// syncTerminalSize returns true only when the active terminal dimensions
+// changed. It is intentionally polled during idle input waits as well.
+func syncTerminalSize(a *app) bool {
+	w, h := a.t.size()
+	if w == a.w && h == a.h { return false }
+	a.w, a.h = w, h
+	return true
 }
