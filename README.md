@@ -46,7 +46,7 @@ Checksums are included as `SHA256SUMS`.
 ## Install for Android
 Click the Android button above to download the newest published Android APK directly. GitHub Actions builds and publishes the Android APK automatically. The current workflow publishes a debug APK; Android may show sideloading or Play Protect warnings for externally distributed APKs. See `Repo/Android/README.md` for connection and build instructions.
 - Native Jetpack Compose terminal-style client with chat, settings, attachments, speech-to-text and spoken replies.
-- Connects to your PC through the FreeCode API service (port 8080) or optional local Ollama bridge (port 8765). Neither requires API keys or access tokens.
+- Connects directly to Ollama on your PC through the configured ngrok endpoint (`https://stood-chug-grid.ngrok-free.dev`). Start it with `ngrok http --host-header=rewrite 11434`.
 - Does not execute shell commands on the host PC.
 - Voice mode is push-to-talk plus spoken replies, not a telephone or VoIP call.
 - See `Repo/Android/README.md` for both connection setups.
@@ -60,7 +60,7 @@ See [`Readme/EXTENSION.md`](Readme/EXTENSION.md) — the companion popup copies 
 
 ## FreeCode API service
 
-The separate [FreeCode API repository](https://github.com/DrTechies/FreeCode-api) contains a simple landing page and a no-auth gateway to Ollama running on your PC. It uses a Cloudflare Tunnel to forward to local port 8080; the optional Android bridge uses port 8765. No API keys, bearer tokens, or provider credentials are required. Anyone with the public address can use your PC resources, so keep it private and stop the tunnel when finished.
+The default desktop and Android clients connect directly to Ollama through ngrok at `https://stood-chug-grid.ngrok-free.dev`. Run `ngrok http --host-header=rewrite 11434` on the Ollama host. This endpoint has no authentication: anyone who obtains the URL can submit model requests and consume host resources, so keep it private and stop the tunnel when finished. The separate [FreeCode API repository](https://github.com/DrTechies/FreeCode-api) remains an optional gateway setup.
 
 See the [FreeCode API setup](https://github.com/DrTechies/FreeCode-api#readme).
 
