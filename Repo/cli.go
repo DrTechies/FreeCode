@@ -45,6 +45,7 @@ func runCLI(args []string) (bool, int) {
 	default:
 		return false, 0
 	}
+}
 
 func sourceRef() string {
 	ref := strings.TrimSpace(os.Getenv("FREECODE_SOURCE_REF"))
