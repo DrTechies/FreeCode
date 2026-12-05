@@ -23,6 +23,7 @@ func main() {
 	t := newTerm()
 	w, h := t.size()
 	a := &app{t: t, w: w, h: h, scr: scrSplash, sessions: loadSessions(), curSess: 0}
+	a.terminalLog = loadTerminalHistory()
 	a.permAlwaysYes = loadPermAlways()
 	cwd, _ := os.Getwd()
 	a.cwd = cwd
