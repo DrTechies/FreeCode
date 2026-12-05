@@ -104,6 +104,10 @@ type app struct {
 
 	toolsOpen bool
 	toolSel   int
+
+	terminalOpen bool
+	terminalSel int
+	terminalLog []terminalEntry
 }
 
 type permReq struct {
