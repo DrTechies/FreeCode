@@ -1,5 +1,0 @@
-{
-  "name": "git_diff",
-  "description": "Show working-tree diff. Use scope=staged to inspect staged changes instead.",
-  "parameters": {"type":"object","properties":{"scope":{"type":"string","enum":["working","staged"],"description":"working tree or staged diff"}}}
-}

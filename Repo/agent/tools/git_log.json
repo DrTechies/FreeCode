@@ -1,5 +1,0 @@
-{
-  "name": "git_log",
-  "description": "Show recent commits from the active project's Git history.",
-  "parameters": {"type":"object","properties":{"limit":{"type":"integer","description":"Number of commits (1-20), defaults to 8"}}}
-}
