@@ -40,6 +40,22 @@ The API is intentionally unauthenticated. Anyone who knows the public address ca
 - Microphone recording and text-to-speech sidecar support
 - Local Ollama mode and remote no-auth tunnel mode
 
+## Updating FreeCode
+
+```bash
+freecode pull       # download the latest source only
+freecode update     # build and install from the source already pulled
+freecode upgrade    # alias of update
+freecode check      # check the remote branch and append the result to update-check.log
+freecode uupdate    # pull, build, and install immediately
+freecode uupgrade   # alias of uupdate
+freecode live-updates
+```
+
+`freecode live-updates` asks whether to enable automatic updates. Select with `<` or `>` and press Enter. Choosing No prints `Live Updates Cancelled`; choosing Yes checks the remote branch every 60 seconds and installs new commits automatically. Update checks are logged in `~/.local/share/freecode/update-check.log` (or the equivalent XDG data directory).
+
+`update --confirm` is not supported. Run `freecode update` to build and install the source already pulled, or `freecode uupdate` to pull and install in one command.
+
 ## Build
 
 ```bash
