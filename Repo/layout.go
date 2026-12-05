@@ -161,7 +161,7 @@ func (a *app) renderMain() string {
 	}
 	b.WriteString(at(1, iy) + cb(colCard) + bold + cf(colAccent) + "› " + reset + cb(colCard) + cf(colText) + in + cursor)
 
-	hint := " tab projects · ctrl+p commands · ctrl+o model · ctrl+a attach · ctrl+q quit"
+	hint := " tab projects · ctrl+p commands · ctrl+o model · ctrl+a attach · ctrl+t terminal · ctrl+q quit"
 	hintCol := colDim
 	if a.status != "" {
 		hint = " " + a.status
