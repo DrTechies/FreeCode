@@ -79,6 +79,7 @@ import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
+private const val DEFAULT_SERVER = "https://stood-chug-grid.ngrok-free.dev"
 private val Void = Color(0xFF0E0D14)
 private val Surface = Color(0xFF1E1C2A)
 private val Card = Color(0xFF262336)
@@ -105,7 +106,14 @@ private data class ToolApproval(val name: String, val args: JSONObject, val deci
 private fun FreeCodeMobile() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("freecode_settings", Context.MODE_PRIVATE) }
-    var server by remember { mutableStateOf(prefs.getString("server", null)?.takeIf { it != "https://spoke-quarterly-random-cet.trycloudflare.com" } ?: "https://songs-worth-rescue-within.trycloudflare.com")}
+    val initialServer = remember {
+        val saved = prefs.getString("server", null)
+        if (saved.isNullOrBlank() || saved == "https://songs-worth-rescue-within.trycloudflare.com" || saved == "https://spoke-quarterly-random-cet.trycloudflare.com") {
+            prefs.edit().putString("server", DEFAULT_SERVER).apply()
+            DEFAULT_SERVER
+        } else saved
+    }
+    var server by remember { mutableStateOf(initialServer) }
     var settingsServer by remember { mutableStateOf(server) }
     var showSettings by remember { mutableStateOf(false) }
     var showCommands by remember { mutableStateOf(false) }
@@ -193,7 +201,7 @@ private fun FreeCodeMobile() {
                 history.put(user)
                 var finalReply = ""
                 for (round in 0 until 6) {
-                    val payload = JSONObject().put("model", "freecode").put("stream", false).put("messages", history).put("tools", androidToolSchemas()).put("tool_choice", "auto")
+                    val payload = JSONObject().put("model", "hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M").put("stream", false).put("messages", history).put("tools", androidToolSchemas()).put("tool_choice", "auto")
                     val request = Request.Builder().url(server.trimEnd('/') + "/api/chat")
                         .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
                     val raw = client.newCall(request).execute().use { response ->
@@ -276,7 +284,7 @@ private fun FreeCodeMobile() {
                 Text("FREECODE", color = Accent, fontSize = 17.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
                 Text("  //  ANDROID CLIENT", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                 Spacer(Modifier.weight(1f))
-                Text("LOCAL MODEL API", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Text("DIRECT OLLAMA API", color = AccentSoft, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
 
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -302,7 +310,7 @@ private fun FreeCodeMobile() {
                                 prefs.edit().putString("server", server).apply()
                                 scope.launch(Dispatchers.IO) {
                                     try {
-                                        val req = Request.Builder().url(server + "/health").get().build()
+                                        val req = Request.Builder().url(server + "/api/tags").get().build()
                                         client.newCall(req).execute().use { res -> withContext(Dispatchers.Main) { status = if (res.isSuccessful) "connected" else "HTTP ${res.code}" } }
                                     } catch (_: Exception) { withContext(Dispatchers.Main) { status = "offline" } }
                                 }
@@ -367,7 +375,7 @@ private fun FreeCodeMobile() {
                 TuiButton("SEND", "Send prompt", enabled = draft.isNotBlank() && !busy) { sendPrompt(draft) }
             }
             Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(" /  HOST-PC AI     |     CLOUDFLARE TUNNEL", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Text(" /  HOST-PC AI     |     NGROK TUNNEL", color = Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                 Spacer(Modifier.weight(1f))
                 Text(if (voiceMode) "VOICE / ON" else "VOICE / OFF", color = if (voiceMode) Accent else Border, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
             }
