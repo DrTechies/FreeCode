@@ -12,7 +12,8 @@ import (
  "time"
 )
 
-type ollamaToolCall struct { Function struct { Name string `json:"name"`; Arguments map[string]any `json:"arguments"` } `json:"function"` }
+type ollamaToolFunction struct { Name string `json:"name"`; Arguments map[string]any `json:"arguments"` }
+type ollamaToolCall struct { Function ollamaToolFunction `json:"function"` }
 type ollamaTool struct { Type string `json:"type"`; Function toolSpec `json:"function"` }
 type toolResultMessage struct { Role string `json:"role"`; Content string `json:"content"`; ToolName string `json:"tool_name,omitempty"` }
 func toolDefs() []ollamaTool { out:=[]ollamaTool{}; for _,s:=range loadedTools {out=append(out,ollamaTool{Type:"function",Function:s})}; return out }
@@ -52,12 +53,22 @@ func executeTool(a *app, name string, args map[string]any) string {
  case "file_info":
   p:=arg("path");full,e:=safeProjectPath(a.cwd,p);if e!=nil{return "ERROR: "+e.Error()};st,e:=os.Stat(full);if e!=nil{return "ERROR: "+e.Error()};kind:="file";if st.IsDir(){kind="directory"};return fmt.Sprintf("Path: %s\nType: %s\nSize: %d bytes\nModified: %s\nMode: %s",p,kind,st.Size(),st.ModTime().Format(time.RFC3339),st.Mode())
  case "bash":
-  cmd:=normalizeShellCommand(arg("command")); timeout:=intArg(args,"timeout_ms",120000);if timeout<1000{timeout=1000};if timeout>300000{timeout=300000}
-  c:=exec.Command("bash","-lc",cmd);c.Dir=a.cwd; c.Env=os.Environ(); c.Env=append(c.Env,"FREECODE_TOOL=1")
-  done:=make(chan struct{});var out []byte;var err error
-  go func(){out,err=c.CombinedOutput();close(done)}()
-  select {case <-done: if err!=nil{return fmt.Sprintf("exit error: %v\n%s",err,out)};return string(out)
-  case <-time.After(time.Duration(timeout)*time.Millisecond): if c.Process!=nil{c.Process.Kill()};return "ERROR: command timed out"}
+  cmd:=normalizeShellCommand(arg("command"))
+  if cmd == "" { return "EXIT CODE: 2\nERROR: empty command" }
+  timeout:=intArg(args,"timeout_ms",120000);if timeout<1000{timeout=1000};if timeout>300000{timeout=300000}
+  c:=exec.Command("bash","-lc",cmd);c.Dir=a.cwd;c.Env=os.Environ();c.Env=append(c.Env,"FREECODE_TOOL=1")
+  done:=make(chan struct{});var out []byte;var runErr error
+  go func(){out,runErr=c.CombinedOutput();close(done)}()
+  select {
+  case <-done:
+   code:=0
+   if runErr!=nil { code=1; if ee,ok:=runErr.(*exec.ExitError);ok { code=ee.ExitCode() } }
+   return fmt.Sprintf("EXIT CODE: %d\n%s",code,string(out))
+  case <-time.After(time.Duration(timeout)*time.Millisecond):
+   if c.Process!=nil { _=c.Process.Kill() }
+   <-done
+   return "EXIT CODE: 124\nERROR: command timed out"
+  }
  case "fetch_url":
   u:=arg("url"); if !strings.HasPrefix(u,"https://")&&!strings.HasPrefix(u,"http://"){return "ERROR: only HTTP(S) URLs allowed"}
   client:=&http.Client{Timeout:20*time.Second};r,e:=client.Get(u);if e!=nil{return "ERROR: "+e.Error()};defer r.Body.Close();b,e:=io.ReadAll(io.LimitReader(r.Body,1<<20));if e!=nil{return "ERROR: "+e.Error()};return fmt.Sprintf("HTTP %d\n%s",r.StatusCode,b)
