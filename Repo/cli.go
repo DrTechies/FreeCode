@@ -255,7 +255,7 @@ func logUpdateCheck(message string) error {
  path, err := updateLogPath(); if err != nil { return err }
  f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600); if err != nil { return err }
  defer f.Close()
- _, err = fmt.Fprintf(f, "%s %s\\n", time.Now().Format(time.RFC3339), message)
+ _, err = fmt.Fprintf(f, "%s %s\n", time.Now().Format(time.RFC3339), message)
  return err
 }
 
@@ -285,9 +285,9 @@ func runLiveUpdates() int {
  selected := 0
  reader := bufio.NewReader(os.Stdin)
  for {
-  fmt.Printf("\\r[ %s ]  |  [ %s ]", map[bool]string{true:"Yes",false:"  Yes  "}[selected==0], map[bool]string{true:"No",false:"  No  "}[selected==1])
+  fmt.Printf("\r[ %s ]  |  [ %s ]", map[bool]string{true:"Yes",false:"  Yes  "}[selected==0], map[bool]string{true:"No",false:"  No  "}[selected==1])
   b, err := reader.ReadByte(); if err != nil { fmt.Println(); fmt.Fprintln(os.Stderr, "[freecode] input failed:", err); return 1 }
-  if b == '<' { selected = 0 } else if b == '>' { selected = 1 } else if b == '\\n' || b == '\\r' { break }
+  if b == '<' { selected = 0 } else if b == '>' { selected = 1 } else if b == '\n' || b == '\r' { break }
  }
  fmt.Println()
  if selected == 1 { fmt.Println("Live Updates Cancelled"); return 0 }
