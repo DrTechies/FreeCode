@@ -172,7 +172,7 @@ func buildUpgrade() error {
 	if err := os.Chmod(stage, 0755); err != nil {
 		return err
 	}
-	fmt.Println("[freecode] upgrade candidate built. Run 'freecode upgrade --confirm' to install it.")
+	fmt.Println("[freecode] upgrade candidate built and ready to install.")
 	return nil
 }
 
