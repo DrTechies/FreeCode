@@ -2,9 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"bufio"
 	"fmt"
 	"strings"
 	"time"
+	"os"
+	"path/filepath"
 )
 
 type terminalEntry struct {
@@ -17,10 +20,21 @@ type terminalEntry struct {
 }
 
 func (a *app) addTerminalEntry(tool, command, output string, exitCode int, elapsed time.Duration) {
-	a.terminalLog = append(a.terminalLog, terminalEntry{
+	entry := terminalEntry{
 		Time: time.Now(), Tool: tool, Command: command,
 		Output: strings.TrimSpace(output), ExitCode: exitCode, Duration: elapsed,
-	})
+	}
+	if len(entry.Output) > 128*1024 { entry.Output = entry.Output[:128*1024] + "\n... output truncated in terminal history" }
+	a.terminalLog = append(a.terminalLog, entry)
+	if dataDir("logs") != "" {
+		if b, err := json.Marshal(entry); err == nil {
+			path := filepath.Join(dataDir("logs"), "terminal.jsonl")
+			if file, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600); err == nil {
+				_, _ = file.Write(append(b, '\n'))
+				_ = file.Close()
+			}
+		}
+	}
 	if len(a.terminalLog) > 200 {
 		a.terminalLog = append([]terminalEntry(nil), a.terminalLog[len(a.terminalLog)-200:]...)
 	}
@@ -108,4 +122,20 @@ func parseTextToolCall(content string) (string, map[string]any, bool) {
 		if spec.Name == name { return name, args, true }
 	}
 	return "", nil, false
+}
+
+func loadTerminalHistory() []terminalEntry {
+	path := filepath.Join(dataDir("logs"), "terminal.jsonl")
+	file, err := os.Open(path)
+	if err != nil { return nil }
+	defer file.Close()
+	scanner := bufio.NewScanner(file)
+	scanner.Buffer(make([]byte, 4096), 256*1024)
+	var entries []terminalEntry
+	for scanner.Scan() {
+		var entry terminalEntry
+		if json.Unmarshal(scanner.Bytes(), &entry) == nil { entries = append(entries, entry) }
+	}
+	if len(entries) > 200 { entries = entries[len(entries)-200:] }
+	return entries
 }
