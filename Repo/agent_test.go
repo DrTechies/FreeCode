@@ -92,3 +92,12 @@ func TestParseTextToolCallRejectsProseAndUnknownTools(t *testing.T) {
 		if _, _, ok := parseTextToolCall(input); ok { t.Errorf("unexpectedly accepted %q", input) }
 	}
 }
+
+func TestExecuteToolBashCapturesExitCode(t *testing.T) {
+	dir := t.TempDir()
+	a := &app{cwd: dir}
+	out := executeTool(a, "bash", map[string]any{"command": "printf 'actual-output'; exit 7"})
+	if !strings.Contains(out, "EXIT CODE: 7") || !strings.Contains(out, "actual-output") {
+		t.Fatalf("expected real output and exit code, got %q", out)
+	}
+}
