@@ -9,6 +9,7 @@ import (
  "os"
  "path/filepath"
  "strings"
+ "strconv"
  "time"
 )
 
@@ -105,7 +106,17 @@ func (a *app) runAgent(){
   appendRequestLog(fmt.Sprintf("%s\nMODEL: %s\nURL: %s\nU: %s\nREQUEST JSON: %s\nF: %s\nDURATION: %s",statusLine,model,ollamaEndpoint(),latestUserPrompt(history),string(payload),responseSummary,elapsed))
   if resp.StatusCode<200||resp.StatusCode>=300{a.agentError(fmt.Sprintf("FreeCode backend HTTP %d: %s",resp.StatusCode,strings.TrimSpace(string(body))));return}
   if decodeErr!=nil{a.agentError("invalid Ollama response");return};if result.Error!=""{a.agentError("Ollama: "+result.Error);return}
-  m:=result.Message;history=append(history,m)
+  m:=result.Message
+  // Some Ollama-compatible models print the documented tool envelope as plain
+  // JSON content instead of returning message.tool_calls. Accept only a
+  // complete, valid registered-tool envelope; never scrape arbitrary prose.
+  if len(m.ToolCalls)==0 {
+   if name,args,ok:=parseTextToolCall(m.Content);ok {
+    m.ToolCalls=[]ollamaToolCall{{Function:ollamaToolFunction{Name:name,Arguments:args}}}
+    m.Content=""
+   }
+  }
+  history=append(history,m)
   if len(m.ToolCalls)==0 {
    answer:=strings.TrimSpace(m.Content)
    if answer=="" {a.agentError("Ollama returned empty response");return}
@@ -128,7 +139,16 @@ func (a *app) runAgent(){
    if !toolAllowed(name){history=append(history,ollamaMessage{Role:"tool",ToolName:name,Content:"ERROR: tool is not permitted: "+name});continue}
    // The initial permission prompt is the user's approval for the agent run;
    // each tool is logged and the agent is limited to a bounded loop.
-   resultText:=executeTool(a,name,args);logTool("agent.tool",name+" "+fmt.Sprint(args), "completed")
+   toolStarted:=time.Now()
+   resultText:=executeTool(a,name,args)
+   exitCode:=0
+   if strings.Contains(resultText,"EXIT CODE: 124") { exitCode=124
+   } else if strings.Contains(resultText,"EXIT CODE: ") {
+    line:=strings.SplitN(strings.TrimPrefix(resultText,"EXIT CODE: "), "\n", 2)[0]
+    if parsed,parseErr:=strconv.Atoi(strings.TrimSpace(line));parseErr==nil { exitCode=parsed }
+   } else if strings.HasPrefix(resultText,"ERROR:") { exitCode=1 }
+   a.addTerminalEntry(name,toolCommand(name,args),resultText,exitCode,time.Since(toolStarted))
+   logTool("agent.tool",name+" "+fmt.Sprint(args),fmt.Sprintf("exit=%d",exitCode))
    history=append(history,ollamaMessage{Role:"tool",ToolName:name,Content:resultText})
   }
  }
