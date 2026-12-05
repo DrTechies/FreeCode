@@ -95,6 +95,16 @@ func handleKey(a *app, k string) {
 	}
 
 	// overlays, innermost first
+	if a.terminalOpen {
+		switch k {
+		case "up": a.terminalMove(-1)
+		case "down": a.terminalMove(1)
+		case "esc", "ctrl+t": a.terminalOpen = false
+		case "home": a.terminalSel = 0
+		case "end": a.terminalSel = len(a.terminalLog)-1
+		}
+		return
+	}
 	if a.toolsOpen {
 		switch k {
 		case "up":
@@ -238,6 +248,9 @@ func handleKey(a *app, k string) {
 		a.openAttachBrowser()
 	case "ctrl+r":
 		a.toggleMic()
+	case "ctrl+t":
+		a.terminalOpen = true
+		if len(a.terminalLog) > 0 { a.terminalSel = len(a.terminalLog)-1 }
 	case "ctrl+v":
 		a.voiceCall()
 	case "tab":
